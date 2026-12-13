@@ -23,11 +23,20 @@ Todo está en **`config.js`**: HP de personajes, daño, alcance, disparos y acie
 
 Los mapas están en **`maps.js`** como texto (`#` pared, `W` ventana, `D` drop, `A`/`B` spawns).
 
+## Idioma (español / 中文)
+
+Arriba a la derecha de las dos páginas hay un selector **Idioma / 语言**. La elección se guarda en el navegador y se recuerda la próxima vez.
+
+- Los textos de la interfaz y del registro están en **`i18n.js`** (bloque `es` y bloque `zh`), con la misma clave en los dos.
+- Los nombres y habilidades en chino de los personajes están en `config.js` (`name_zh`, `desc_zh`); los de las armas, en `WEAPONS.*.name_zh`; los de los mapas, en `maps.js` (`name_zh`).
+- Si cambias una habilidad en `desc`, cambia también `desc_zh`. Los nombres de las habilidades en chino los he traducido yo: revísalos.
+
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
-| `config.js` | Números de equilibrio |
+| `config.js` | Números de equilibrio (y nombres/habilidades en chino) |
+| `i18n.js` | Textos en español y chino |
 | `maps.js` | Los 3 mapas |
 | `engine.js` | Motor de reglas (sin interfaz; lo usan las dos páginas) |
 | `bots.js` | Inteligencia de los bots |

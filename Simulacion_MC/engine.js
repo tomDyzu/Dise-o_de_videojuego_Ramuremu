@@ -28,7 +28,11 @@
   const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   const manh = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
   const inB = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
-  const fail = reason => ({ ok: false, reason });
+  const fail = (key, p) => ({ ok: false, reason: T(key, p) });
+  const I18N = () => global.MC_I18N;
+  const T = (k, p) => (I18N() ? I18N().t(k, p) : k);
+  const charName = (key, cfg) => (I18N() ? I18N().charName(key) : cfg.CHARACTERS[key].name);
+  const wName = (kind, cfg) => (I18N() ? I18N().weaponName(kind) : cfg.WEAPONS[kind].name);
 
   // Segmento contra rectángulo (Liang–Barsky)
   function segHitsBox(x0, y0, x1, y1, minx, miny, maxx, maxy) {
@@ -79,7 +83,7 @@
       }
       tiles.push(row);
     }
-    return { name: def.name, tiles, dropCells, spawns };
+    return { name: I18N() ? I18N().mapName(def) : def.name, key: def.name, tiles, dropCells, spawns };
   }
 
   class Game {
@@ -100,7 +104,7 @@
       this.busy = false;
       this._turnResolve = null;
       this.players = [0, 1].map(i => ({
-        id: i, name: (names && names[i]) || (i ? 'Jugador B' : 'Jugador A'),
+        id: i, name: (names && names[i]) || T(i ? 'u.pB' : 'u.pA'),
         roster: [], chars: {}, active: null, hand: [],
         dice: [1, 1], kept: [false, false], keptFromLast: [false, false], order: i + 1,
       }));
@@ -138,15 +142,15 @@
     cardLabel(card) {
       const k = card.kind, C = this.cfg, info = CARD_INFO[k];
       switch (k) {
-        case 'venda': return `Venda (+${C.HEAL.venda})`;
-        case 'botiquin': return `Botiquín (+${C.HEAL.botiquin})`;
-        case 'ammo_light': return 'Munición ligera';
-        case 'ammo_heavy': return 'Munición pesada';
-        case 'granada': return 'Granada';
+        case 'venda': return T('c.venda', { n: C.HEAL.venda });
+        case 'botiquin': return T('c.botiquin', { n: C.HEAL.botiquin });
+        case 'ammo_light': return T('c.ammo_light');
+        case 'ammo_heavy': return T('c.ammo_heavy');
+        case 'granada': return T('c.granada');
       }
-      if (info.cat === 'vest') return `Chaleco Nv${info.level} (−${C.VESTS[info.level]})`;
-      if (info.cat === 'backpack') return `Mochila Nv${info.level} (+${C.BACKPACKS[info.level]})`;
-      return C.WEAPONS[k].name;
+      if (info.cat === 'vest') return T('c.vest', { l: info.level, v: C.VESTS[info.level] });
+      if (info.cat === 'backpack') return T('c.backpack', { l: info.level, v: C.BACKPACKS[info.level] });
+      return wName(k, C);
     }
     cardInfo(card) { return CARD_INFO[card.kind]; }
 
@@ -169,11 +173,11 @@
     }
     searchDeck(pid, deck, kind) {
       const d = this.decks[deck], i = d.findIndex(c => c.kind === kind);
-      if (i < 0) { this.log(`  No queda ninguna carta "${kind}" en el mazo.`); return false; }
+      if (i < 0) { this.log(T('l.noCard', { card: this.cardLabel({ kind }) })); return false; }
       const card = d.splice(i, 1)[0];
       this.players[pid].hand.push(card);
       this.shuffle(d);
-      this.log(`  Busca en el mazo: ${this.cardLabel(card)}.`);
+      this.log(T('l.search', { card: this.cardLabel(card) }));
       return true;
     }
     countAmmo(pid, type) { return this.players[pid].hand.filter(c => c.kind === 'ammo_' + type).length; }
@@ -195,7 +199,7 @@
     newChar(key, pid) {
       const cc = this.charCfg(key);
       return {
-        key, owner: pid, name: cc.name, hp: cc.hp, maxHp: cc.hp, x: -1, y: -1,
+        key, owner: pid, name: charName(key, this.cfg), hp: cc.hp, maxHp: cc.hp, x: -1, y: -1,
         onBoard: false, dead: false, deployed: false,
         equip: { weapon: null, vest: null, backpack: null },
         gladiadorUsed: false, gladiadorActive: false, gladiadorTurnStarted: false, firstWeapon: null,
@@ -216,7 +220,7 @@
         }
         if (this.winner != null) break;
         await this.endRound();
-        if (this.round > this.cfg.MAX_ROUNDS) { this.winner = -1; this.log('Límite de rondas: empate.'); }
+        if (this.round > this.cfg.MAX_ROUNDS) { this.winner = -1; this.log(T('l.drawGame')); }
       }
       this.turn = null;
       this.emit();
@@ -229,8 +233,8 @@
       let r0, r1;
       do { r0 = this.d6(); r1 = this.d6(); } while (r0 === r1);
       const f = r0 > r1 ? 0 : 1, s = 1 - f;
-      this.log(`Mapa: ${this.map.name}.`);
-      this.log(`Tirada inicial: ${this.players[0].name} ${r0} – ${this.players[1].name} ${r1}. Elige primero ${this.players[f].name}.`);
+      this.log(T('l.map', { map: this.map.name }));
+      this.log(T('l.initRoll', { p0: this.players[0].name, r0, p1: this.players[1].name, r1, f: this.players[f].name }));
       this.emit();
       const taken = new Set();
       for (const pid of [f, s, s, f, f, s]) {
@@ -240,14 +244,14 @@
         taken.add(key);
         this.players[pid].roster.push(key);
         this.players[pid].chars[key] = this.newChar(key, pid);
-        this.log(`${this.players[pid].name} elige a ${C.CHARACTERS[key].name}.`);
+        this.log(T('l.pick', { p: this.players[pid].name, c: charName(key, C) }));
         this.emit();
       }
       const goFirst = await this.decide(s, 'goFirst', {});
       const first = goFirst ? s : f;
       this.players[first].order = 1; this.players[1 - first].order = 2;
       this.firstPid = first;
-      this.log(`${this.players[first].name} juega primero.`);
+      this.log(T('l.goesFirst', { p: this.players[first].name }));
       const firsts = [];
       for (const pid of [0, 1]) {
         const roster = this.players[pid].roster;
@@ -270,7 +274,7 @@
         p.kept = [false, false];
       }
       this.roundOrder = this.orderedPids();
-      this.log(`===== Ronda ${this.round} =====`);
+      this.log(T('l.round', { n: this.round }));
       this.emit();
     }
 
@@ -287,7 +291,7 @@
       };
       if (ch.gladiadorActive) ch.gladiadorTurnStarted = true;
       this.charStat(ch.key).turns++;
-      this.log(`— Turno de ${p.name} (${ch.name}, ${ch.hp} HP) —`);
+      this.log(T('l.turn', { p: p.name, c: ch.name, hp: ch.hp }));
       this.emit();
       const single = ch.key === 'nocturne';
       const options = single ? ['obj1', 'eq1'] : ['obj2', 'eq2', 'mix'];
@@ -295,9 +299,9 @@
       if (!options.includes(choice)) choice = options[0];
       const plan = { obj2: [2, 0], eq2: [0, 2], mix: [1, 1], obj1: [1, 0], eq1: [0, 1] }[choice];
       const go = this.draw(pid, 'obj', plan[0]), ge = this.draw(pid, 'eq', plan[1]);
-      this.log(`  Roba ${go} objeto(s) y ${ge} equipamiento(s).`);
-      if (ch.key === 'powder' && this.draw(pid, 'obj', this.charCfg('powder').extraObj)) this.log('  Coleccionista: +1 objeto.');
-      if (ch.key === 'eagle' && this.draw(pid, 'eq', this.charCfg('eagle').extraEq)) this.log('  Arsenal: +1 equipamiento.');
+      this.log(T('l.draws', { o: go, e: ge }));
+      if (ch.key === 'powder' && this.draw(pid, 'obj', this.charCfg('powder').extraObj)) this.log(T('l.collector1'));
+      if (ch.key === 'eagle' && this.draw(pid, 'eq', this.charCfg('eagle').extraEq)) this.log(T('l.arsenal'));
       this.emit();
     }
 
@@ -306,7 +310,7 @@
       if (this.winner == null) {
         const ch = this.activeChar(pid);
         if (ch && ch.gladiadorActive && ch.gladiadorTurnStarted) {
-          this.log(`  Gladiador: ${ch.name} no lo consigue y cae.`);
+          this.log(T('l.gladFail', { c: ch.name }));
           await this.killChar(ch, null);
         }
       }
@@ -319,7 +323,7 @@
           const keep = await this.decide(pid, 'keepDice', { dice: unused.map(i => ({ i, v: p.dice[i] })) });
           for (const i of keep || []) if (unused.includes(i)) p.kept[i] = true;
           const k = [0, 1].filter(i => p.kept[i]).map(i => p.dice[i]);
-          if (k.length) this.log(`  Guarda dado(s): ${k.join(', ')}.`);
+          if (k.length) this.log(T('l.keepDice', { d: k.join(', ') }));
         }
       }
       const lim = this.handLimit(pid);
@@ -329,7 +333,7 @@
         uids = (uids || []).filter(u => p.hand.some(c => c.uid === u)).slice(0, n);
         while (uids.length < n) { const c = p.hand.find(c => !uids.includes(c.uid)); uids.push(c.uid); }
         for (const u of uids) this.discardCard(this.takeFromHand(pid, u));
-        this.log(`  Descarta ${n} carta(s) por límite de mano (${lim}).`);
+        this.log(T('l.discardLimit', { n, lim }));
       }
       this.turn = null;
       this.emit();
@@ -337,8 +341,8 @@
 
     // Envoltorio de las acciones del jugador activo
     async act(fn) {
-      if (this.busy) return fail('Espera a que termine la acción anterior');
-      if (!this.turn || this.turn.ended || this.winner != null) return fail('No es momento de actuar');
+      if (this.busy) return fail('e.wait');
+      if (!this.turn || this.turn.ended || this.winner != null) return fail('e.notNow');
       this.busy = true;
       let res;
       try { res = (await fn()) || { ok: true }; }
@@ -363,13 +367,13 @@
     chooseMove(mode) {
       return this.act(async () => {
         const t = this.turn, ch = this.cur(), p = this.players[t.pid], M = this.cfg.MAX_STEPS;
-        if (t.mode) return fail('Ya has elegido tu movimiento');
+        if (t.mode) return fail('e.moveChosen');
         if (ch.key === 'rino') { t.mode = 'fixed'; t.base = this.charCfg('rino').fixedMove; }
         else if (mode === 'd0' || mode === 'd1') { const i = +mode[1]; t.mode = mode; t.base = Math.min(M, p.dice[i]); t.diceUsed[i] = true; }
         else if (mode === 'sum') { t.mode = 'sum'; t.base = Math.min(M, p.dice[0] + p.dice[1]); t.diceUsed = [true, true]; }
-        else return fail('Modo no válido');
+        else return fail('e.badMode');
         const mi = this.moveInfo();
-        this.log(`  Movimiento: ${t.base}${mi.mod ? (mi.mod > 0 ? ' +' : ' ') + mi.mod : ''} = ${mi.total} pasos.`);
+        this.log(T('l.movement', { base: t.base, mod: mi.mod ? (mi.mod > 0 ? ' +' : ' ') + mi.mod : '', total: mi.total }));
       });
     }
     reachable() {
@@ -405,24 +409,24 @@
     moveTo(x, y) {
       return this.act(async () => {
         const t = this.turn, ch = this.cur();
-        if (!t.mode) return fail('Primero elige qué dados usar');
+        if (!t.mode) return fail('e.chooseDice');
         const d = this.reachable().get(x + ',' + y);
-        if (!d) return fail('No puedes llegar a esa casilla');
+        if (!d) return fail('e.cantReach');
         t.used += d;
-        this.log(`  ${ch.name} se mueve ${coord(ch.x, ch.y)} → ${coord(x, y)} (${d} pasos).`);
+        this.log(T('l.move', { c: ch.name, from: coord(ch.x, ch.y), to: coord(x, y), d }));
         ch.x = x; ch.y = y;
       });
     }
     manoOculta(from) {
       return this.act(async () => {
         const t = this.turn, ch = this.cur(), p = this.players[t.pid];
-        if (ch.key !== 'lowtea') return fail('Solo LowTea');
-        if (t.manoOculta) return fail('Ya la usaste este turno');
-        if (t.mode) return fail('Úsala antes de moverte');
-        if (!p.keptFromLast[from]) return fail('Ese dado no estaba guardado');
+        if (ch.key !== 'lowtea') return fail('e.onlyLowtea');
+        if (t.manoOculta) return fail('e.usedTurn');
+        if (t.mode) return fail('e.beforeMove');
+        if (!p.keptFromLast[from]) return fail('e.notKept');
         p.dice[1 - from] = p.dice[from];
         t.manoOculta = true;
-        this.log(`  Mano oculta: el otro dado pasa a valer ${p.dice[from]}.`);
+        this.log(T('l.manoOculta', { v: p.dice[from] }));
       });
     }
 
@@ -446,18 +450,18 @@
     shootInfo(pid) {
       if (pid == null) pid = this.turn ? this.turn.pid : 0;
       const ch = this.activeChar(pid), tgt = this.activeChar(1 - pid);
-      if (!ch || !tgt || !tgt.onBoard) return fail('Sin objetivo');
+      if (!ch || !tgt || !tgt.onBoard) return fail('e.noTarget');
       const wc = ch.equip.weapon;
-      if (!wc) return fail('Sin arma equipada');
-      const w = this.cfg.WEAPONS[wc.kind], dist = cheb(ch, tgt);
-      if (dist > w.range) return fail('Rival fuera de alcance');
-      if (w.minRange && dist < w.minRange) return fail(`Demasiado cerca para el ${w.name}`);
-      if (!this.losClear(ch.x, ch.y, tgt.x, tgt.y, w.pierce || 0)) return fail('Sin línea de tiro');
+      if (!wc) return fail('e.noWeapon');
+      const w = this.cfg.WEAPONS[wc.kind], wn = wName(wc.kind, this.cfg), dist = cheb(ch, tgt);
+      if (dist > w.range) return fail('e.outRange');
+      if (w.minRange && dist < w.minRange) return fail('e.tooClose', { w: wn });
+      if (!this.losClear(ch.x, ch.y, tgt.x, tgt.y, w.pierce || 0)) return fail('e.noLos');
       let max = w.shots;
       if (w.ammo) max = Math.min(max, this.countAmmo(pid, w.ammo));
       if (ch.key === 'showmaker') max = Math.min(max, 1);
-      if (max < 1) return fail(`Sin munición ${w.ammo === 'light' ? 'ligera' : 'pesada'}`);
-      return { ok: true, maxShots: max, dist, target: tgt, weapon: w };
+      if (max < 1) return fail('e.noAmmo' + w.ammo);
+      return { ok: true, maxShots: max, dist, target: tgt, weapon: w, wname: wn };
     }
     shoot(n) {
       return this.act(async () => {
@@ -474,7 +478,7 @@
         const per = (ch.key === 'nocturne' && wkind === 'daga') ? this.charCfg('nocturne').dagaDmg : w.dmg;
         this.stats.shots[pid] += n; this.stats.hits[pid] += hits;
         const ws = this.weaponStat(wkind); ws.uses++; ws.shots += n; ws.hits += hits;
-        this.log(`  ${ch.name} dispara ${w.name} ×${n} a ${tgt.name} → [${rolls.join(' ')}] ${hits} impacto(s) = ${hits * per} daño.`);
+        this.log(T('l.shoot', { c: ch.name, w: info.wname, n, t: tgt.name, rolls: rolls.join(' '), hits, dmg: hits * per }));
         if (hits > 0) await this.dealDamage(ch, tgt, hits * per, { ignoreVest: !!w.ignoreVest, weapon: wkind });
         this.turn.ended = true;
       });
@@ -495,7 +499,7 @@
         const pay = await this.decide(ch.owner, 'pacto', { dice: [a, b, c], sum, need, hp: ch.hp });
         if (pay) {
           ch.hp -= need; t.hbSuccess = true;
-          this.log(`  Pacto de almas: paga ${need} HP (${sum}+${need}=${sum + need}).`);
+          this.log(T('l.pacto', { need, sum, tot: sum + need }));
           return { hit: true, txt: `${sum}+${need}HP✓` };
         }
       }
@@ -520,13 +524,13 @@
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), G = this.cfg.GRENADE;
         const card = this.players[pid].hand.find(c => c.uid === uid);
-        if (!card || card.kind !== 'granada') return fail('Esa carta no es una granada');
-        if (!this.grenadeCells(pid).some(c => c.x === x && c.y === y)) return fail('No puedes lanzar ahí');
+        if (!card || card.kind !== 'granada') return fail('e.notGrenade');
+        if (!this.grenadeCells(pid).some(c => c.x === x && c.y === y)) return fail('e.cantThrow');
         this.discardCard(this.takeFromHand(pid, uid));
         let hit = true, txt = '';
         if (ch.key === 'heartbeat') { const r = await this.rollHeartbeat(ch); hit = r.hit; txt = ` [${r.txt}]`; }
         const gs = this.weaponStat('granada'); gs.uses++; gs.shots++; if (hit) gs.hits++;
-        this.log(`  ${ch.name} lanza una granada a ${coord(x, y)}${txt}${hit ? '' : ' → falla'}.`);
+        this.log(T('l.grenade', { c: ch.name, cell: coord(x, y), txt: txt + (hit ? '' : T('l.grenadeMiss')) }));
         if (hit) {
           for (const v of this.grenadeVictims(x, y, ch)) {
             if (this.winner != null) break;
@@ -543,40 +547,40 @@
       let d = raw;
       if (d <= 0) return 0;
       if (src) {
-        if (src.key === 'heartbeat') { d *= CH.heartbeat.dmgMult; parts.push(`×${CH.heartbeat.dmgMult} Condenación`); }
-        if (src.key === 'baraquiel') { d += CH.baraquiel.dmgDealtMod; parts.push(`${CH.baraquiel.dmgDealtMod} Pacifista`); }
+        if (src.key === 'heartbeat') { d *= CH.heartbeat.dmgMult; parts.push(T('p.condena', { n: CH.heartbeat.dmgMult })); }
+        if (src.key === 'baraquiel') { d += CH.baraquiel.dmgDealtMod; parts.push(T('p.pacifista', { n: CH.baraquiel.dmgDealtMod })); }
       }
       d = Math.max(0, d);
       if (d > 0 && !opts.ignoreVest && tgt.equip.vest) {
         const v = this.cfg.VESTS[CARD_INFO[tgt.equip.vest.kind].level];
-        d = Math.max(0, d - v); parts.push(`−${v} chaleco`);
+        d = Math.max(0, d - v); parts.push(T('p.vest', { v }));
         if (tgt.key !== 'rino') { this.discardCard(tgt.equip.vest); tgt.equip.vest = null; }
       }
       if (d > 0) {
-        if (tgt.key === 'baraquiel') { d += CH.baraquiel.dmgTakenMod; parts.push(`${CH.baraquiel.dmgTakenMod} Pacifista`); }
-        if (tgt.key === 'powder') { d += CH.powder.dmgTakenMod; parts.push(`+${CH.powder.dmgTakenMod} Rebelde`); }
+        if (tgt.key === 'baraquiel') { d += CH.baraquiel.dmgTakenMod; parts.push(T('p.pacifista', { n: CH.baraquiel.dmgTakenMod })); }
+        if (tgt.key === 'powder') { d += CH.powder.dmgTakenMod; parts.push(T('p.rebelde', { n: CH.powder.dmgTakenMod })); }
         d = Math.max(0, d);
       }
       if (d > 0 && tgt.key === 'rino') {
         const r = this.d6();
-        if (CH.rino.doubleOn.includes(r)) { d *= CH.rino.doubleMult; parts.push(`×${CH.rino.doubleMult} Atlas(${r})`); }
-        else parts.push(`Atlas(${r})`);
+        if (CH.rino.doubleOn.includes(r)) { d *= CH.rino.doubleMult; parts.push(T('p.atlas2', { n: CH.rino.doubleMult, r })); }
+        else parts.push(T('p.atlas', { r }));
       }
       if (d > 0 && tgt.key === 'lowtea') {
         const r = this.d6();
         if (CH.lowtea.dodgeOn.includes(r)) {
           const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + CH.lowtea.dodgeHeal);
-          this.log(`  ${tgt.name} esquiva (dado ${r}) y se cura ${tgt.hp - before}. [${parts.join(' ')}]`);
+          this.log(T('l.dodge', { t: tgt.name, r, h: tgt.hp - before, parts: parts.join(' ') }));
           return 0;
         }
-        parts.push(`esquiva falla(${r})`);
+        parts.push(T('p.dodgeFail', { r }));
       }
-      if (d <= 0) { this.log(`  Daño anulado. [${parts.join(' ')}]`); return 0; }
+      if (d <= 0) { this.log(T('l.nullified', { parts: parts.join(' ') })); return 0; }
       const before = tgt.hp;
       tgt.hp = Math.max(0, tgt.hp - d);
       this.recordDamage(src, tgt, before - tgt.hp, opts.weapon);
       this._lastWeapon = opts.weapon;
-      this.log(`  ${tgt.name} recibe ${d} daño (${before}→${tgt.hp} HP). [${parts.join(' ')} = ${d}]`);
+      this.log(T('l.takes', { t: tgt.name, d, b: before, a: tgt.hp, parts: parts.join(' ') }));
       await this.afterHpLoss(tgt, src, before);
       if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'nocturne') await this.disfraz(tgt);
       return d;
@@ -593,12 +597,12 @@
       tgt.hp = Math.max(0, tgt.hp - n);
       this.recordDamage(src, tgt, before - tgt.hp, 'bendicion');
       this._lastWeapon = 'bendicion';
-      this.log(`  ${why}: ${tgt.name} pierde ${before - tgt.hp} HP (${tgt.hp}).`);
+      this.log(T('l.bendicion', { t: tgt.name, n: before - tgt.hp, hp: tgt.hp }));
       await this.afterHpLoss(tgt, src, before);
     }
     async afterHpLoss(tgt, src, before) {
       if (tgt.hp > 0 || before <= 0) return;
-      if (src && src.gladiadorActive && src.owner !== tgt.owner) this.reviveGladiador(src, 'deja a un rival a 0 HP');
+      if (src && src.gladiadorActive && src.owner !== tgt.owner) this.reviveGladiador(src, 'l.gladReviveKill');
       await this.handleZero(tgt, src);
     }
     async disfraz(ch) {
@@ -606,19 +610,19 @@
       if (!cells.length) return;
       const cell = cells.length === 1 ? cells[0] : await this.decide(ch.owner, 'spawn', { cells, reason: 'Disfraz' });
       const c = cells.find(s => s.x === cell.x && s.y === cell.y) || cells[0];
-      this.log(`  Disfraz: ${ch.name} vuelve a ${coord(c.x, c.y)}.`);
+      this.log(T('l.disfraz', { c: ch.name, cell: coord(c.x, c.y) }));
       ch.x = c.x; ch.y = c.y;
     }
     reviveGladiador(ch, why) {
       ch.gladiadorActive = false;
       ch.hp = this.charCfg('captain').gladiadorHp;
-      this.log(`  Gladiador: ${ch.name} ${why} y revive con ${ch.hp} HP.`);
+      this.log(T(why, { c: ch.name, hp: ch.hp }));
     }
     async handleZero(tgt, src) {
       if (tgt.gladiadorActive) return;
       if (tgt.key === 'captain' && !tgt.gladiadorUsed) {
         tgt.gladiadorUsed = true; tgt.gladiadorActive = true; tgt.gladiadorTurnStarted = false;
-        this.log(`  Gladiador: ${tgt.name} sigue en pie con 0 HP hasta el final de su próximo turno.`);
+        this.log(T('l.gladHold', { c: tgt.name }));
         return;
       }
       const owner = this.players[tgt.owner];
@@ -628,7 +632,7 @@
           const card = owner.hand.find(c => c.kind === 'botiquin');
           this.discardCard(this.takeFromHand(owner.id, card.uid));
           tgt.hp = Math.min(tgt.maxHp, this.cfg.REVIVE_HP);
-          this.log(`  ${tgt.name} usa un botiquín y revive con ${tgt.hp} HP.`);
+          this.log(T('l.revive', { c: tgt.name, hp: tgt.hp }));
           return;
         }
       }
@@ -639,7 +643,7 @@
       tgt.dead = true; tgt.onBoard = false; tgt.hp = 0; tgt.gladiadorActive = false;
       for (const slot of ['weapon', 'vest', 'backpack']) if (tgt.equip[slot]) { this.discardCard(tgt.equip[slot]); tgt.equip[slot] = null; }
       owner.active = null;
-      this.log(`  ☠ ${tgt.name} (${owner.name}) queda eliminado.`);
+      this.log(T('l.killed', { c: tgt.name, p: owner.name }));
       this.charStat(tgt.key).deaths++;
       if (src && src.owner !== tgt.owner) {
         this.stats.kills[src.owner]++;
@@ -651,17 +655,17 @@
           const hd = this.charCfg('captain').heroDraw;
           src.hp = src.maxHp;
           this.draw(src.owner, 'eq', hd.eq); this.draw(src.owner, 'obj', hd.obj);
-          this.log(`  Héroe: ${src.name} se cura del todo y roba ${hd.eq}+${hd.obj} cartas.`);
+          this.log(T('l.hero', { c: src.name, e: hd.eq, o: hd.obj }));
         }
         if (src.key === 'powder') {
           const n = this.draw(src.owner, 'obj', this.charCfg('powder').killDrawObj);
-          this.log(`  Coleccionista: ${src.name} roba ${n} objetos.`);
+          this.log(T('l.collectorKill', { c: src.name, n }));
         }
       }
       const alive = owner.roster.filter(k => !owner.chars[k].dead);
       if (!alive.length) {
         this.winner = 1 - tgt.owner;
-        this.log(`🏆 ¡${this.players[this.winner].name} gana la partida!`);
+        this.log(T('l.win', { p: this.players[this.winner].name }));
         return;
       }
       if (this.turn && this.turn.pid === tgt.owner) this.turn.ended = true;
@@ -691,11 +695,11 @@
       const c = cells.find(s => s.x === pickCell.x && s.y === pickCell.y) || cells[0];
       ch.x = c.x; ch.y = c.y; ch.onBoard = true; ch.deployed = true;
       p.active = key;
-      this.log(`${p.name} saca a ${ch.name} en ${coord(c.x, c.y)}.`);
+      this.log(T('l.deploy', { p: p.name, c: ch.name, cell: coord(c.x, c.y) }));
       if (key === 'baraquiel') this.searchDeck(pid, 'obj', 'botiquin');
       if (key === 'nocturne') this.searchDeck(pid, 'eq', 'daga');
-      if (key === 'powder') { this.searchDeck(pid, 'obj', 'granada'); this.setOrder(pid, 'first'); this.log('  Rebelde: pasa a actuar el primero (desde la próxima ronda).'); }
-      if (key === 'captain') { this.setOrder(pid, 'last'); this.log('  Visión: pasa a actuar el último (desde la próxima ronda).'); }
+      if (key === 'powder') { this.searchDeck(pid, 'obj', 'granada'); this.setOrder(pid, 'first'); this.log(T('l.rebelde')); }
+      if (key === 'captain') { this.setOrder(pid, 'last'); this.log(T('l.vision')); }
       this.emit();
     }
 
@@ -704,16 +708,16 @@
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), CH = this.cfg.CHARACTERS;
         const card = this.players[pid].hand.find(c => c.uid === uid);
-        if (!card || CARD_INFO[card.kind].cat !== 'heal') return fail('No es una carta de curación');
-        if (ch.key === 'rino') return fail('Corazón de acero: Rino no puede curarse');
-        if (ch.key === 'heartbeat') return fail('Pacto de almas: Heartbeat no puede curarse a sí misma');
+        if (!card || CARD_INFO[card.kind].cat !== 'heal') return fail('e.notHeal');
+        if (ch.key === 'rino') return fail('e.rinoHeal');
+        if (ch.key === 'heartbeat') return fail('e.hbHeal');
         this.discardCard(this.takeFromHand(pid, uid));
         const amount = this.cfg.HEAL[card.kind] + (ch.key === 'baraquiel' ? CH.baraquiel.healBonus : 0);
         this.stats.heals[pid]++;
-        if (ch.gladiadorActive) this.reviveGladiador(ch, 'se cura');
+        if (ch.gladiadorActive) this.reviveGladiador(ch, 'l.gladReviveHeal');
         else {
           const before = ch.hp; ch.hp = Math.min(ch.maxHp, ch.hp + amount);
-          this.log(`  ${ch.name} usa ${this.cardLabel(card)}: ${before}→${ch.hp} HP.`);
+          this.log(T('l.heal', { c: ch.name, card: this.cardLabel(card), b: before, a: ch.hp }));
         }
         if (ch.key === 'baraquiel') {
           for (const e of this.allOnBoard().filter(c => c.owner !== pid)) {
@@ -726,27 +730,27 @@
     canEquip(ch, card) {
       const info = CARD_INFO[card.kind];
       if (info.cat === 'weapon') {
-        if (ch.key === 'nocturne' && card.kind !== 'daga') return fail('Sangre fría: Nocturne solo puede usar la daga');
-        if (ch.key === 'rino' && card.kind === 'daga') return fail('Vanguardia: Rino no puede equipar la daga');
-        if (ch.key === 'eagle' && ch.firstWeapon && ch.firstWeapon !== card.kind) return fail('Lealtad: Eagle solo puede usar su primera arma');
+        if (ch.key === 'nocturne' && card.kind !== 'daga') return fail('e.nocWeapon');
+        if (ch.key === 'rino' && card.kind === 'daga') return fail('e.rinoDaga');
+        if (ch.key === 'eagle' && ch.firstWeapon && ch.firstWeapon !== card.kind) return fail('e.eagleLoyal');
         return { ok: true, slot: 'weapon' };
       }
       if (info.cat === 'vest') {
-        if (ch.key === 'lowtea' && info.level === 1) return fail('Clasista: nada de nivel 1');
+        if (ch.key === 'lowtea' && info.level === 1) return fail('e.clasista');
         return { ok: true, slot: 'vest' };
       }
       if (info.cat === 'backpack') {
-        if (ch.key === 'nocturne') return fail('Camuflaje: Nocturne no puede llevar mochila');
-        if (ch.key === 'lowtea' && info.level === 1) return fail('Clasista: nada de nivel 1');
+        if (ch.key === 'nocturne') return fail('e.nocBag');
+        if (ch.key === 'lowtea' && info.level === 1) return fail('e.clasista');
         return { ok: true, slot: 'backpack' };
       }
-      return fail('Esa carta no se equipa');
+      return fail('e.notEquip');
     }
     equip(uid) {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur();
         const card = this.players[pid].hand.find(c => c.uid === uid);
-        if (!card) return fail('Carta no encontrada');
+        if (!card) return fail('e.noCard');
         const can = this.canEquip(ch, card);
         if (!can.ok) return can;
         this.takeFromHand(pid, uid);
@@ -754,41 +758,41 @@
         if (old) this.discardCard(old);
         ch.equip[can.slot] = card;
         if (ch.key === 'eagle' && can.slot === 'weapon' && !ch.firstWeapon) ch.firstWeapon = card.kind;
-        this.log(`  ${ch.name} equipa ${this.cardLabel(card)}${old ? ` (descarta ${this.cardLabel(old)})` : ''}.`);
+        this.log(old ? T('l.equipSwap', { c: ch.name, card: this.cardLabel(card), old: this.cardLabel(old) }) : T('l.equip', { c: ch.name, card: this.cardLabel(card) }));
       });
     }
     discard(uid) {
       return this.act(async () => {
         const pid = this.turn.pid, card = this.takeFromHand(pid, uid);
-        if (!card) return fail('Carta no encontrada');
+        if (!card) return fail('e.noCard');
         this.discardCard(card);
-        this.log(`  Descarta ${this.cardLabel(card)}.`);
+        this.log(T('l.discard', { card: this.cardLabel(card) }));
       });
     }
     dominio(uids, kind) {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), p = this.players[pid], cost = this.charCfg('showmaker').dominioCost;
-        if (ch.key !== 'showmaker') return fail('Solo ShowMaker');
-        if (this.turn.dominio) return fail('Dominio ya usado este turno');
-        if (!uids || new Set(uids).size !== cost || !uids.every(u => p.hand.some(c => c.uid === u))) return fail(`Elige ${cost} cartas de tu mano`);
-        if (CARD_INFO[kind] == null || CARD_INFO[kind].deck !== 'obj') return fail('Elige un tipo de objeto');
+        if (ch.key !== 'showmaker') return fail('e.onlySM');
+        if (this.turn.dominio) return fail('e.dominioUsed');
+        if (!uids || new Set(uids).size !== cost || !uids.every(u => p.hand.some(c => c.uid === u))) return fail('e.chooseN', { n: cost });
+        if (CARD_INFO[kind] == null || CARD_INFO[kind].deck !== 'obj') return fail('e.chooseObj');
         for (const u of uids) this.discardCard(this.takeFromHand(pid, u));
         this.turn.dominio = true;
-        this.log(`  Dominio: descarta ${cost} cartas.`);
+        this.log(T('l.dominio', { n: cost }));
         this.searchDeck(pid, 'obj', kind);
       });
     }
     recarga(uids) {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), p = this.players[pid];
-        if (ch.key !== 'eagle') return fail('Solo Eagle');
-        if (this.turn.recarga) return fail('Recarga ya usada este turno');
+        if (ch.key !== 'eagle') return fail('e.onlyEagle');
+        if (this.turn.recarga) return fail('e.recargaUsed');
         const cards = (uids || []).map(u => p.hand.find(c => c.uid === u)).filter(Boolean);
-        if (!cards.length || cards.some(c => CARD_INFO[c.kind].deck !== 'eq')) return fail('Elige cartas de equipamiento');
+        if (!cards.length || cards.some(c => CARD_INFO[c.kind].deck !== 'eq')) return fail('e.chooseEq');
         for (const c of cards) this.discardCard(this.takeFromHand(pid, c.uid));
         const n = this.draw(pid, 'obj', cards.length);
         this.turn.recarga = true;
-        this.log(`  Recarga: descarta ${cards.length} equipamiento(s) y roba ${n} objeto(s).`);
+        this.log(T('l.recarga', { n: cards.length, m: n }));
       });
     }
 
@@ -802,16 +806,16 @@
     pickupDrop() {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), i = this.adjacentDrop(pid), R = this.cfg.DROP_REWARD;
-        if (i < 0) return fail('No hay ningún drop adyacente');
+        if (i < 0) return fail('e.noDrop');
         const d = this.drops.splice(i, 1)[0];
         const ge = this.draw(pid, 'eq', R.eq), go = this.draw(pid, 'obj', R.obj);
         this.stats.drops[pid]++;
-        this.log(`  ${ch.name} recoge el drop de ${coord(d.x, d.y)}: +${ge} equipamiento, +${go} objetos.`);
+        this.log(T('l.pickup', { c: ch.name, cell: coord(d.x, d.y), e: ge, o: go }));
         this.turn.ended = true;
       });
     }
     async spawnDrop() {
-      if (this.drops.length >= this.cfg.MAX_DROPS) { this.log('Drop: ya hay el máximo en el tablero.'); return; }
+      if (this.drops.length >= this.cfg.MAX_DROPS) { this.log(T('l.dropMax')); return; }
       const cells = this.map.dropCells.filter(c => !this.dropAt(c.x, c.y) && !this.charAt(c.x, c.y));
       if (!cells.length) return;
       let cell;
@@ -819,7 +823,7 @@
       if (capt && cells.length > 1) {
         const pc = await this.decide(capt.owner, 'dropCell', { cells });
         cell = cells.find(c => pc && c.x === pc.x && c.y === pc.y) || cells[0];
-        this.log(`Visión: ${capt.name} decide dónde cae el drop.`);
+        this.log(T('l.visionDrop', { c: capt.name }));
       } else {
         const chars = this.allOnBoard();
         const minHp = Math.min(...chars.map(c => c.hp));
@@ -828,12 +832,12 @@
         cell = this.pick(cells.filter(c => manh(c, low) === best));
       }
       this.drops.push({ x: cell.x, y: cell.y });
-      this.log(`📦 Cae un drop en ${coord(cell.x, cell.y)}.`);
+      this.log(T('l.dropFalls', { cell: coord(cell.x, cell.y) }));
       this.emit();
     }
 
     pass() {
-      return this.act(async () => { this.log(`  ${this.cur().name} pasa.`); this.turn.ended = true; });
+      return this.act(async () => { this.log(T('l.pass', { c: this.cur().name })); this.turn.ended = true; });
     }
   }
 

@@ -1,10 +1,13 @@
 // ============================================================
 //  MODERN COLISEUM — INTERFAZ HOTSEAT
+//  Los textos salen de i18n.js (t('clave')).
 // ============================================================
 (function () {
   'use strict';
   const CFG = window.MC_CONFIG, MAPS = window.MC_MAPS, { Game, CARD_INFO, coord, SIZE, COLS } = window.MC;
+  const I = window.MC_I18N, t = I.t, cn = k => I.charName(k);
   const $ = s => document.querySelector(s);
+  I.applyStatic();
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
@@ -40,11 +43,11 @@
       if (o.multi) {
         const sel = new Set(o.multi.items.filter(i => i.checked).map(i => i.value));
         const info = h('div', { class: 'muted' });
-        const ok = h('button', { class: 'primary' }, o.multi.okLabel || 'Aceptar');
+        const ok = h('button', { class: 'primary' }, o.multi.okLabel || t('u.ok'));
         const upd = () => {
           const n = sel.size, { min = 0, max = Infinity } = o.multi;
           ok.disabled = n < min || n > max;
-          info.textContent = min === max ? `Seleccionadas ${n} de ${min}` : `Seleccionadas ${n}`;
+          info.textContent = min === max ? t('u.selOf', { n, m: min }) : t('u.sel', { n });
         };
         for (const it of o.multi.items) {
           const cb = h('input', { type: 'checkbox', checked: it.checked });
@@ -54,7 +57,7 @@
         body.append(info);
         ok.onclick = () => close([...sel]);
         btns.append(ok);
-        if (o.multi.cancel) btns.append(h('button', { onclick: () => close(null) }, 'Cancelar'));
+        if (o.multi.cancel) btns.append(h('button', { onclick: () => close(null) }, t('u.cancel')));
         upd();
       } else {
         for (const op of o.options) {
@@ -75,7 +78,7 @@
 
   function charOption(key, extra) {
     const c = CFG.CHARACTERS[key];
-    return { label: `${c.name} — ${c.hp} HP${extra || ''}`, value: key, desc: h('div', {}, ...c.desc.map(d => h('div', {}, '• ' + d))) };
+    return { label: `${cn(key)} — ${c.hp} HP${extra || ''}`, value: key, desc: h('div', {}, ...I.charDesc(key).map(d => h('div', {}, '• ' + d))) };
   }
 
   // ---------------- controlador humano ----------------
@@ -86,46 +89,45 @@
       const P = g.players[pid].name;
       switch (kind) {
         case 'draftPick': {
-          const node = h('div', { class: 'muted' }, ...g.players.map(p => h('div', {}, `${p.name}: ${p.roster.map(k => CFG.CHARACTERS[k].name).join(', ') || '—'}`)));
-          return ask({ title: `${P}: elige un personaje`, node, options: data.available.map(k => charOption(k)) });
+          const node = h('div', { class: 'muted' }, ...g.players.map(p => h('div', {}, `${p.name}: ${p.roster.map(cn).join(', ') || '—'}`)));
+          return ask({ title: t('u.draftPick', { p: P }), node, options: data.available.map(k => charOption(k)) });
         }
         case 'goFirst':
-          return ask({ title: `${P}: ¿quieres jugar primero?`, text: 'Elegiste personaje en segundo lugar, así que decides el orden de turno.', options: [{ label: 'Jugar primero', value: true }, { label: 'Jugar segundo', value: false }] });
+          return ask({ title: t('u.goFirstT', { p: P }), text: t('u.goFirstX'), options: [{ label: t('u.playFirst'), value: true }, { label: t('u.playSecond'), value: false }] });
         case 'firstChar':
-          await ask({ title: `Turno secreto de ${P}`, text: `Que el otro jugador no mire. ${P}, pulsa para elegir tu primer personaje.`, options: [{ label: 'Estoy listo', value: 1, primary: true }] });
-          return ask({ title: `${P}: primer personaje (secreto)`, options: data.options.map(k => charOption(k)) });
+          await ask({ title: t('u.secretT', { p: P }), text: t('u.secretX', { p: P }), options: [{ label: t('u.ready'), value: 1, primary: true }] });
+          return ask({ title: t('u.firstCharT', { p: P }), options: data.options.map(k => charOption(k)) });
         case 'nextChar':
-          return ask({ title: `${P}: elige tu siguiente personaje`, options: data.options.map(k => charOption(k)) });
+          return ask({ title: t('u.nextCharT', { p: P }), options: data.options.map(k => charOption(k)) });
         case 'spawn': {
-          const why = data.reason === 'Disfraz' ? 'Disfraz: ¿a qué spawn vuelves?' : `¿Dónde aparece ${CFG.CHARACTERS[data.char].name}?`;
+          const why = data.reason === 'Disfraz' ? t('u.spawnDisfraz') : t('u.spawnWhere', { c: cn(data.char) });
           return ask({ title: `${P}: ${why}`, options: data.cells.map(c => ({ label: coord(c.x, c.y), value: c })) });
         }
         case 'draw': {
-          const L = { obj2: '2 objetos', eq2: '2 equipamiento', mix: '1 objeto + 1 equipamiento', obj1: '1 objeto', eq1: '1 equipamiento' };
           const ch = g.activeChar(pid);
-          return ask({ title: `${P} (${ch.name}): robo de la ronda`, text: `Mazo de objetos: ${g.decks.obj.length} · Mazo de equipamiento: ${g.decks.eq.length}`, options: data.options.map(o => ({ label: L[o], value: o })) });
+          return ask({ title: t('u.drawT', { p: P, c: ch.name }), text: t('u.drawX', { o: g.decks.obj.length, e: g.decks.eq.length }), options: data.options.map(o => ({ label: t('u.d.' + o), value: o })) });
         }
         case 'keepDice':
           return ask({
-            title: `${P}: ¿qué dados sin usar guardas para la próxima ronda?`,
-            text: 'Los que no guardes se vuelven a tirar.',
-            multi: { items: data.dice.map(d => ({ label: `Dado ${d.i + 1}: ${d.v}`, value: d.i, checked: d.v >= 4 })), min: 0, max: 2 },
+            title: t('u.keepT', { p: P }),
+            text: t('u.keepX'),
+            multi: { items: data.dice.map(d => ({ label: t('u.die', { i: d.i + 1, v: d.v }), value: d.i, checked: d.v >= 4 })), min: 0, max: 2 },
           });
         case 'discardDown': {
           const p = g.players[pid];
           return ask({
-            title: `${P}: descarta ${data.n} carta(s)`, text: `Tu límite de mano es ${data.limit}.`,
+            title: t('u.discardT', { p: P, n: data.n }), text: t('u.discardX', { n: data.limit }),
             multi: { items: p.hand.map(c => ({ label: g.cardLabel(c), value: c.uid })), min: data.n, max: data.n },
           });
         }
         case 'revive': {
           const c = g.players[pid].chars[data.char];
-          return ask({ title: `${P}: ${c.name} ha llegado a 0 HP`, text: `¿Usar un botiquín para revivir con ${CFG.REVIVE_HP} HP?`, options: [{ label: 'Sí, revivir', value: true, primary: true }, { label: 'No', value: false }] });
+          return ask({ title: t('u.reviveT', { p: P, c: c.name }), text: t('u.reviveX', { hp: CFG.REVIVE_HP }), options: [{ label: t('u.reviveYes'), value: true, primary: true }, { label: t('u.no'), value: false }] });
         }
         case 'pacto':
-          return ask({ title: `${P}: 666 — tirada ${data.dice.join('+')} = ${data.sum}`, text: `Pacto de almas: ¿pagar ${data.need} HP (tienes ${data.hp}) para llegar a ${data.sum + data.need} y acertar?`, options: [{ label: `Pagar ${data.need} HP`, value: true, primary: true }, { label: 'No pagar (falla)', value: false }] });
+          return ask({ title: t('u.pactoT', { p: P, dice: data.dice.join('+'), sum: data.sum }), text: t('u.pactoX', { need: data.need, hp: data.hp, tot: data.sum + data.need }), options: [{ label: t('u.pactoYes', { need: data.need }), value: true, primary: true }, { label: t('u.pactoNo'), value: false }] });
         case 'dropCell':
-          return ask({ title: `${P}: Visión — ¿dónde cae el drop?`, options: data.cells.map(c => ({ label: coord(c.x, c.y), value: c })) });
+          return ask({ title: t('u.dropCellT', { p: P }), options: data.cells.map(c => ({ label: coord(c.x, c.y), value: c })) });
       }
       return null;
     },
@@ -144,7 +146,7 @@
     if (!myTurn()) return;
     if (mode && mode.type === 'grenade') {
       if (game.grenadeCells().some(c => c.x === x && c.y === y)) { const uid = mode.uid; mode = null; await doAct(game.throwGrenade(uid, x, y)); }
-      else flash('Ahí no llega la granada: elige una casilla naranja (alcance 7×7 y línea de tiro), o pulsa Cancelar / Esc.');
+      else flash(t('u.grenadeBad'));
       return;
     }
     if (reachCache && reachCache.has(x + ',' + y)) await doAct(game.moveTo(x, y));
@@ -152,27 +154,29 @@
 
   async function useDominio() {
     const p = game.players[game.turn.pid], cost = CFG.CHARACTERS.showmaker.dominioCost;
-    const uids = await ask({ title: `Dominio: elige ${cost} cartas para descartar`, multi: { items: p.hand.map(c => ({ label: game.cardLabel(c), value: c.uid })), min: cost, max: cost, cancel: true } });
+    const uids = await ask({ title: t('u.dominioT', { n: cost }), multi: { items: p.hand.map(c => ({ label: game.cardLabel(c), value: c.uid })), min: cost, max: cost, cancel: true } });
     if (!uids) return;
-    const kind = await ask({ title: 'Dominio: ¿qué objeto buscas?', options: Object.keys(CFG.DECK_OBJ).map(k => ({ label: game.cardLabel({ kind: k }) + ` (quedan ${game.decks.obj.filter(c => c.kind === k).length})`, value: k })) });
+    const kind = await ask({ title: t('u.dominioK'), options: Object.keys(CFG.DECK_OBJ).map(k => ({ label: game.cardLabel({ kind: k }) + t('u.left', { n: game.decks.obj.filter(c => c.kind === k).length }), value: k })) });
     await doAct(game.dominio(uids, kind));
   }
   async function useRecarga() {
     const p = game.players[game.turn.pid];
     const eq = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq');
-    const uids = await ask({ title: 'Recarga: descarta equipamiento para robar objetos', multi: { items: eq.map(c => ({ label: game.cardLabel(c), value: c.uid })), min: 1, max: eq.length, cancel: true } });
+    const uids = await ask({ title: t('u.recargaT'), multi: { items: eq.map(c => ({ label: game.cardLabel(c), value: c.uid })), min: 1, max: eq.length, cancel: true } });
     if (uids) await doAct(game.recarga(uids));
   }
 
   // ---------------- render ----------------
   function render() {
     if (!game) return;
-    const t = game.turn, cur = game.cur();
-    reachCache = (t && !t.ended && !game.busy) ? game.reachable() : null;
+    const tu = game.turn, cur = game.cur();
+    reachCache = (tu && !tu.ended && !game.busy) ? game.reachable() : null;
     // estado
     $('#status').textContent = game.winner != null
-      ? (game.winner < 0 ? 'Empate' : `🏆 Gana ${game.players[game.winner].name}`)
-      : (t && cur ? `Ronda ${game.round} · Turno de ${game.players[t.pid].name} (${cur.name}) · Drops en ${CFG.DROP_EVERY - ((game.round - 1) % CFG.DROP_EVERY) } ronda(s)` : `Ronda ${game.round || '—'} · ${game.map.name}`);
+      ? (game.winner < 0 ? t('u.drawRes') : t('u.wins', { p: game.players[game.winner].name }))
+      : (tu && cur
+        ? t('u.status', { r: game.round, p: game.players[tu.pid].name, c: cur.name, n: CFG.DROP_EVERY - ((game.round - 1) % CFG.DROP_EVERY) })
+        : t('u.statusIdle', { r: game.round || '—', map: game.map.name }));
     renderBoard();
     paintGrenadeArea();
     renderTurnPanel();
@@ -192,12 +196,15 @@
       }
   }
 
+  // Abreviatura de la ficha: 3 letras en español, 2 caracteres en chino
+  const tokenLabel = name => (/^[㐀-鿿]/.test(name) ? name.slice(0, 2) : name.slice(0, 3));
+
   function renderBoard() {
     const b = $('#board'); b.innerHTML = '';
-    const t = game.turn, cur = game.cur();
+    const tu = game.turn, cur = game.cur();
     // alcance del arma
     const rangeSet = new Set();
-    if (showRange && cur && cur.equip.weapon && t && !t.ended) {
+    if (showRange && cur && cur.equip.weapon && tu && !tu.ended) {
       const w = CFG.WEAPONS[cur.equip.weapon.kind];
       for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
         const d = Math.max(Math.abs(x - cur.x), Math.abs(y - cur.y));
@@ -234,7 +241,7 @@
         if (ch) {
           const isCur = cur && ch === cur;
           cell.append(h('div', { class: `token p${ch.owner}${isCur ? ' current' : ''}`, title: `${ch.name} (${game.players[ch.owner].name}) ${ch.hp}/${ch.maxHp} HP` },
-            ch.name.slice(0, 3), h('span', { class: 'hp' }, ch.hp)));
+            tokenLabel(ch.name), h('span', { class: 'hp' }, ch.hp)));
         }
         b.append(cell);
       }
@@ -242,13 +249,12 @@
   }
 
   function charBlock(ch, detailed) {
-    const cc = CFG.CHARACTERS[ch.key];
     const eq = ['weapon', 'vest', 'backpack'].map(s => ch.equip[s] ? h('span', {}, game.cardLabel(ch.equip[s])) : null).filter(Boolean);
     return h('div', {},
-      h('div', {}, h('b', {}, ch.name), ` — ${ch.hp}/${ch.maxHp} HP`, ch.gladiadorActive ? h('b', { style: 'color:#ff6' }, ' (Gladiador activo)') : null, ch.onBoard ? h('span', { class: 'muted' }, ` · ${coord(ch.x, ch.y)}`) : null),
+      h('div', {}, h('b', {}, ch.name), ` — ${ch.hp}/${ch.maxHp} HP`, ch.gladiadorActive ? h('b', { style: 'color:#ff6' }, t('u.gladActive')) : null, ch.onBoard ? h('span', { class: 'muted' }, ` · ${coord(ch.x, ch.y)}`) : null),
       h('div', { class: 'hpbar' }, h('div', { style: `width:${100 * ch.hp / ch.maxHp}%` })),
-      h('div', { class: 'equip' }, eq.length ? eq : h('span', { class: 'muted' }, 'Sin equipo')),
-      detailed ? cc.desc.map(d => h('div', { class: 'abil' }, '• ' + d)) : null);
+      h('div', { class: 'equip' }, eq.length ? eq : h('span', { class: 'muted' }, t('u.noEquip'))),
+      detailed ? I.charDesc(ch.key).map(d => h('div', { class: 'abil' }, '• ' + d)) : null);
   }
 
   function handList(pid, interactive) {
@@ -257,85 +263,85 @@
     for (const c of sorted) {
       const info = CARD_INFO[c.kind], btns = [];
       if (interactive) {
-        if (info.cat === 'heal') btns.push(h('button', { onclick: () => doAct(game.heal(c.uid)) }, 'Curar'));
+        if (info.cat === 'heal') btns.push(h('button', { onclick: () => doAct(game.heal(c.uid)) }, t('u.heal')));
         if (['weapon', 'vest', 'backpack'].includes(info.cat)) {
           const can = game.canEquip(cur, c);
-          btns.push(h('button', { disabled: !can.ok, title: can.ok ? '' : can.reason, onclick: () => doAct(game.equip(c.uid)) }, 'Equipar'));
+          btns.push(h('button', { disabled: !can.ok, title: can.ok ? '' : can.reason, onclick: () => doAct(game.equip(c.uid)) }, t('u.equip')));
         }
-        if (info.cat === 'grenade') btns.push(h('button', { onclick: () => { mode = { type: 'grenade', uid: c.uid }; hover = null; render(); } }, 'Lanzar'));
-        btns.push(h('button', { onclick: () => doAct(game.discard(c.uid)) }, 'Descartar'));
+        if (info.cat === 'grenade') btns.push(h('button', { onclick: () => { mode = { type: 'grenade', uid: c.uid }; hover = null; render(); } }, t('u.throw')));
+        btns.push(h('button', { onclick: () => doAct(game.discard(c.uid)) }, t('u.discard')));
       }
       box.append(h('div', { class: 'card ' + info.deck }, h('span', { class: 'nm' }, game.cardLabel(c)), btns));
     }
-    if (!p.hand.length) box.append(h('div', { class: 'muted' }, 'Mano vacía'));
+    if (!p.hand.length) box.append(h('div', { class: 'muted' }, t('u.emptyHand')));
     return box;
   }
 
   function renderTurnPanel() {
     const panel = $('#turnPanel'); panel.innerHTML = '';
-    const t = game.turn, cur = game.cur();
+    const tu = game.turn, cur = game.cur();
     if (game.winner != null) {
-      panel.append(h('div', { class: 'panel' }, h('h3', {}, game.winner < 0 ? 'Empate' : `🏆 ¡${game.players[game.winner].name} gana!`),
-        h('div', { class: 'muted' }, `Rondas: ${game.round}`), h('button', { class: 'primary', onclick: newGame }, 'Nueva partida')));
+      panel.append(h('div', { class: 'panel' }, h('h3', {}, game.winner < 0 ? t('u.drawRes') : t('u.winsBig', { p: game.players[game.winner].name })),
+        h('div', { class: 'muted' }, t('u.rounds', { n: game.round })), h('button', { class: 'primary', onclick: newGame }, t('u.newGame'))));
       return;
     }
-    if (!t || !cur) { panel.append(h('div', { class: 'panel muted' }, 'Preparando…')); return; }
-    const p = game.players[t.pid], can = myTurn();
+    if (!tu || !cur) { panel.append(h('div', { class: 'panel muted' }, t('u.preparing'))); return; }
+    const p = game.players[tu.pid], can = myTurn();
     const box = h('div', { class: 'panel' });
-    box.append(h('h3', { class: 'p' + t.pid + 'c' }, `Turno de ${p.name}`));
+    box.append(h('h3', { class: 'p' + tu.pid + 'c' }, t('u.turnOf', { p: p.name })));
     box.append(charBlock(cur, true));
 
     // dados / movimiento
-    box.append(h('h4', {}, 'Movimiento'));
+    box.append(h('h4', {}, t('u.movement')));
     const mi = game.moveInfo();
-    const mod = game.moveMod(cur), modTxt = mod ? ` (${mod > 0 ? '+' : ''}${mod} arma)` : '';
+    const mod = game.moveMod(cur), modTxt = mod ? t('u.weaponMod', { m: (mod > 0 ? '+' : '') + mod }) : '';
     if (cur.key === 'rino') {
-      if (!t.mode) box.append(h('div', { class: 'row' }, h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('fixed')) }, `Moverse (${CFG.CHARACTERS.rino.fixedMove}${modTxt})`)));
+      if (!tu.mode) box.append(h('div', { class: 'row' }, h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('fixed')) }, t('u.rinoMove', { n: CFG.CHARACTERS.rino.fixedMove, mod: modTxt }))));
     } else {
       const dice = h('div', { class: 'row' });
-      p.dice.forEach((v, i) => dice.append(h('span', { class: 'die' + (p.keptFromLast[i] ? ' kept' : '') + (t.diceUsed[i] ? ' used' : ''), title: p.keptFromLast[i] ? 'Guardado de la ronda anterior' : '' }, v)));
+      p.dice.forEach((v, i) => dice.append(h('span', { class: 'die' + (p.keptFromLast[i] ? ' kept' : '') + (tu.diceUsed[i] ? ' used' : ''), title: p.keptFromLast[i] ? t('u.keptPrev') : '' }, v)));
       box.append(dice);
-      if (!t.mode) {
+      if (!tu.mode) {
         const M = CFG.MAX_STEPS, row = h('div', { class: 'row' });
-        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('d0')) }, `Dado 1 → ${Math.min(M, p.dice[0])}`));
-        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('d1')) }, `Dado 2 → ${Math.min(M, p.dice[1])}`));
-        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('sum')) }, `Suma → ${Math.min(M, p.dice[0] + p.dice[1])}`));
+        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('d0')) }, t('u.die1', { n: Math.min(M, p.dice[0]) })));
+        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('d1')) }, t('u.die2', { n: Math.min(M, p.dice[1]) })));
+        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('sum')) }, t('u.sum', { n: Math.min(M, p.dice[0] + p.dice[1]) })));
         box.append(row);
-        if (modTxt) box.append(h('div', { class: 'muted' }, 'Modificador' + modTxt + ' se suma al final.'));
-        if (cur.key === 'lowtea' && !t.manoOculta) {
+        if (modTxt) box.append(h('div', { class: 'muted' }, t('u.modNote', { m: modTxt })));
+        if (cur.key === 'lowtea' && !tu.manoOculta) {
           const r = h('div', { class: 'row' });
-          [0, 1].forEach(i => { if (p.keptFromLast[i]) r.append(h('button', { disabled: !can, onclick: () => doAct(game.manoOculta(i)) }, `Mano oculta: copiar dado ${i + 1} (${p.dice[i]})`)); });
+          [0, 1].forEach(i => { if (p.keptFromLast[i]) r.append(h('button', { disabled: !can, onclick: () => doAct(game.manoOculta(i)) }, t('u.manoBtn', { i: i + 1, v: p.dice[i] }))); });
           if (r.childNodes.length) box.append(r);
         }
       }
     }
-    if (mi) box.append(h('div', {}, `Pasos: ${mi.left} de ${mi.total} restantes `, h('span', { class: 'muted' }, '(haz clic en una casilla verde)')));
+    if (mi) box.append(h('div', {}, t('u.steps', { l: mi.left, t: mi.total }), h('span', { class: 'muted' }, t('u.clickGreen'))));
 
     // acciones
-    box.append(h('h4', {}, 'Acciones'));
-    if (mode && mode.type === 'grenade') box.append(h('div', { class: 'banner' }, 'Elige la casilla de destino de la granada (naranja). ', h('button', { onclick: () => { mode = null; render(); } }, 'Cancelar')));
-    const si = game.shootInfo(t.pid);
+    box.append(h('h4', {}, t('u.actions')));
+    if (mode && mode.type === 'grenade') box.append(h('div', { class: 'banner' }, t('u.grenadeBanner'), h('button', { onclick: () => { mode = null; render(); } }, t('u.cancel'))));
+    const si = game.shootInfo(tu.pid);
     const shootRow = h('div', { class: 'row' });
     if (si.ok) {
-      const sel = h('select', {}, ...Array.from({ length: si.maxShots }, (_, i) => h('option', { value: i + 1, selected: i + 1 === si.maxShots }, `${i + 1} bala(s)`)));
+      const sel = h('select', {}, ...Array.from({ length: si.maxShots }, (_, i) => h('option', { value: i + 1, selected: i + 1 === si.maxShots }, t('u.bullets', { n: i + 1 }))));
       const w = si.weapon;
-      const chance = cur.key === 'heartbeat' ? '666' : (!w.hitOn || (w.autoHitWithin && si.dist <= w.autoHitWithin)) ? '100%' : `acierta con ${w.hitOn.join(',')}`;
-      shootRow.append(h('button', { class: 'danger', disabled: !can, onclick: () => doAct(game.shoot(+sel.value)) }, `Disparar ${w.name}`), sel, h('span', { class: 'muted' }, `a ${si.target.name} · ${chance}`));
-    } else shootRow.append(h('button', { disabled: true }, 'Disparar'), h('span', { class: 'muted' }, si.reason));
+      const chance = cur.key === 'heartbeat' ? '666' : (!w.hitOn || (w.autoHitWithin && si.dist <= w.autoHitWithin)) ? '100%' : t('u.hitWith', { v: w.hitOn.join(',') });
+      shootRow.append(h('button', { class: 'danger', disabled: !can, onclick: () => doAct(game.shoot(+sel.value)) }, t('u.shootW', { w: si.wname })), sel, h('span', { class: 'muted' }, t('u.at', { t: si.target.name, c: chance })));
+    } else shootRow.append(h('button', { disabled: true }, t('u.shoot')), h('span', { class: 'muted' }, si.reason));
     box.append(shootRow);
     const r2 = h('div', { class: 'row' });
-    if (game.adjacentDrop(t.pid) >= 0) r2.append(h('button', { class: 'primary', disabled: !can, onclick: () => doAct(game.pickupDrop()) }, 'Recoger drop'));
-    if (cur.key === 'showmaker') r2.append(h('button', { disabled: !can || t.dominio || p.hand.length < CFG.CHARACTERS.showmaker.dominioCost, onclick: useDominio }, 'Dominio'));
-    if (cur.key === 'eagle') r2.append(h('button', { disabled: !can || t.recarga || !p.hand.some(c => CARD_INFO[c.kind].deck === 'eq'), onclick: useRecarga }, 'Recarga'));
-    r2.append(h('button', { disabled: !can, onclick: () => doAct(game.pass()) }, 'Pasar turno'));
+    if (game.adjacentDrop(tu.pid) >= 0) r2.append(h('button', { class: 'primary', disabled: !can, onclick: () => doAct(game.pickupDrop()) }, t('u.pickup')));
+    if (cur.key === 'showmaker') r2.append(h('button', { disabled: !can || tu.dominio || p.hand.length < CFG.CHARACTERS.showmaker.dominioCost, onclick: useDominio }, t('u.dominio')));
+    if (cur.key === 'eagle') r2.append(h('button', { disabled: !can || tu.recarga || !p.hand.some(c => CARD_INFO[c.kind].deck === 'eq'), onclick: useRecarga }, t('u.recarga')));
+    r2.append(h('button', { disabled: !can, onclick: () => doAct(game.pass()) }, t('u.pass')));
     box.append(r2);
     const rangeCb = h('input', { type: 'checkbox', checked: showRange });
     rangeCb.onchange = () => { showRange = rangeCb.checked; render(); };
-    box.append(h('label', { class: 'muted' }, rangeCb, ' Mostrar alcance del arma (zona roja = puedes disparar ahí)'));
+    box.append(h('label', { class: 'muted' }, rangeCb, t('u.showRange')));
 
     // mano
-    box.append(h('h4', {}, `Mano (${p.hand.length}/${game.handLimit(t.pid)})`));
-    box.append(handList(t.pid, can));
+    box.append(h('h4', {}, t('u.hand', { n: p.hand.length, m: game.handLimit(tu.pid) })));
+    box.append(handList(tu.pid, can));
     panel.append(box);
   }
 
@@ -344,21 +350,21 @@
     for (const p of game.players) {
       const box = h('div', { class: 'panel' });
       const act = game.activeChar(p.id);
-      box.append(h('h3', { class: 'p' + p.id + 'c' }, `${p.name} · orden ${p.order}`));
+      box.append(h('h3', { class: 'p' + p.id + 'c' }, t('u.order', { p: p.name, n: p.order })));
       box.append(h('div', { class: 'roster' }, ...p.roster.map(k => {
         const c = p.chars[k];
         return h('span', { class: c.dead ? 'dead' : (p.active === k ? 'act' : '') }, `${c.name} ${c.dead ? '☠' : c.hp + '/' + c.maxHp}`);
       })));
       if (act) box.append(charBlock(act, false));
       const diceTxt = p.dice.map((v, i) => v + (p.kept[i] ? '*' : '')).join(' · ');
-      box.append(h('div', { class: 'muted' }, `Mano: ${p.hand.length} cartas · Dados: ${diceTxt}`));
+      box.append(h('div', { class: 'muted' }, t('u.handInfo', { n: p.hand.length, d: diceTxt })));
       if (showBoth && !(game.turn && game.turn.pid === p.id)) box.append(handList(p.id, false));
       wrap.append(box);
     }
     const cb = h('input', { type: 'checkbox', checked: showBoth });
     cb.onchange = () => { showBoth = cb.checked; render(); };
-    wrap.append(h('label', { class: 'muted' }, cb, ' Mostrar también la mano del rival'));
-    wrap.append(h('div', { class: 'muted' }, `Mazos — objetos: ${game.decks.obj.length} · equipamiento: ${game.decks.eq.length} · drops en mesa: ${game.drops.length}`));
+    wrap.append(h('label', { class: 'muted' }, cb, t('u.showBoth')));
+    wrap.append(h('div', { class: 'muted' }, t('u.decks', { o: game.decks.obj.length, e: game.decks.eq.length, d: game.drops.length })));
   }
 
   function addLog(line) {
@@ -370,20 +376,20 @@
 
   // ---------------- nueva partida ----------------
   async function newGame() {
-    if (game && game.winner == null && !confirm('¿Abandonar la partida actual?')) return;
+    if (game && game.winner == null && !confirm(t('u.abandon'))) return;
     if (game) { game.onChange = null; game.onLog = null; game.controllers = [DeadCtl, DeadCtl]; }
     game = null; mode = null;
     $('#log').innerHTML = '';
-    const mapIdx = await ask({ title: 'Elige un mapa', options: MAPS.map((m, i) => ({ label: m.name, value: i, desc: `${m.rows.join('').split('D').length - 1} casillas de drop` })) });
-    const vs = await ask({ title: '¿Quién juega?', options: [
-      { label: 'Humano vs Humano', value: 'hh', desc: 'Hotseat: dos personas en la misma pantalla.' },
-      { label: 'Humano vs Bot', value: 'hb', desc: 'Tú eres el Jugador A; el bot es el Jugador B.' },
-      { label: 'Bot vs Bot (ver)', value: 'bb', desc: 'Mira una partida entre bots, con pausas entre acciones.' },
+    const mapIdx = await ask({ title: t('u.chooseMap'), options: MAPS.map((m, i) => ({ label: I.mapName(m), value: i, desc: t('u.dropCells', { n: m.rows.join('').split('D').length - 1 }) })) });
+    const vs = await ask({ title: t('u.whoPlays'), options: [
+      { label: t('u.hh'), value: 'hh', desc: t('u.hhD') },
+      { label: t('u.hb'), value: 'hb', desc: t('u.hbD') },
+      { label: t('u.bb'), value: 'bb', desc: t('u.bbD') },
     ] });
     let speed = 450;
-    if (vs !== 'hh') speed = await ask({ title: 'Velocidad del bot', options: [{ label: 'Lenta', value: 900 }, { label: 'Normal', value: 450 }, { label: 'Rápida', value: 120 }] });
+    if (vs !== 'hh') speed = await ask({ title: t('u.speed'), options: [{ label: t('u.slow'), value: 900 }, { label: t('u.normal'), value: 450 }, { label: t('u.fast'), value: 120 }] });
     const ctl = { hh: [Human, Human], hb: [Human, new window.MCBot({ delay: speed })], bb: [new window.MCBot({ delay: speed }), new window.MCBot({ delay: speed })] }[vs];
-    const names = { hh: ['Jugador A', 'Jugador B'], hb: ['Tú (A)', 'Bot (B)'], bb: ['Bot A', 'Bot B'] }[vs];
+    const names = { hh: [t('u.pA'), t('u.pB')], hb: [t('u.you'), t('u.botVs')], bb: [t('u.botA'), t('u.botB')] }[vs];
     const g = new Game({ config: CFG, map: MAPS[mapIdx], controllers: ctl, names });
     game = g;
     g.onChange = render;

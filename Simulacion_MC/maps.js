@@ -5,7 +5,7 @@
 // ============================================================
 window.MC_MAPS = [
   {
-    name: 'La Plaza',
+    name: 'La Plaza', name_zh: '广场',
     rows: [
       '.............', // 1
       '..##..D..##..', // 2
@@ -23,7 +23,7 @@ window.MC_MAPS = [
     ],
   },
   {
-    name: 'El Metro',
+    name: 'El Metro', name_zh: '地铁',
     rows: [
       '......#......', // 1
       '.#WW#.#.#WW#.', // 2
@@ -41,7 +41,7 @@ window.MC_MAPS = [
     ],
   },
   {
-    name: 'El Foso',
+    name: 'El Foso', name_zh: '深坑',
     rows: [
       '...#.....#...', // 1
       '.#.#.....#.#.', // 2

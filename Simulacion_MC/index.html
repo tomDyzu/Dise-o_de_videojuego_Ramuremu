@@ -7,23 +7,24 @@
 </head>
 <body>
   <header>
-    <h1>MODERN COLISEUM <small>simulador 1v1</small></h1>
+    <h1>MODERN COLISEUM <small data-i18n="u.subtitle">simulador 1v1</small></h1>
     <div id="status"></div>
-    <a href="sim.html" style="color:#8fc3ff;text-decoration:none">Simulador automático →</a>
-    <button id="btnNew">Nueva partida</button>
+    <a href="sim.html" class="navlink" data-i18n="u.toSim">Simulador automático →</a>
+    <label class="lang"><span data-i18n="u.lang">Idioma</span> <select id="langSel"></select></label>
+    <button id="btnNew" data-i18n="u.newGame">Nueva partida</button>
   </header>
   <div id="flash"></div>
   <main>
     <section id="boardWrap">
       <div id="board"></div>
       <div id="legend">
-        <span><i class="sw wall"></i>Pared</span>
-        <span><i class="sw window"></i>Ventana</span>
-        <span><i class="sw spawnA"></i>Spawn A</span>
-        <span><i class="sw spawnB"></i>Spawn B</span>
-        <span><i class="sw dropcell"></i>Casilla de drop</span>
-        <span><i class="sw reach"></i>Alcanzable</span>
-        <span><i class="sw range"></i>Alcance del arma</span>
+        <span><i class="sw wall"></i><span data-i18n="u.lg.wall">Pared</span></span>
+        <span><i class="sw window"></i><span data-i18n="u.lg.window">Ventana</span></span>
+        <span><i class="sw spawnA"></i><span data-i18n="u.lg.spawnA">Spawn A</span></span>
+        <span><i class="sw spawnB"></i><span data-i18n="u.lg.spawnB">Spawn B</span></span>
+        <span><i class="sw dropcell"></i><span data-i18n="u.lg.drop">Casilla de drop</span></span>
+        <span><i class="sw reach"></i><span data-i18n="u.lg.reach">Alcanzable</span></span>
+        <span><i class="sw range"></i><span data-i18n="u.lg.range">Alcance del arma</span></span>
       </div>
     </section>
     <section id="side">
@@ -31,20 +32,21 @@
       <div id="players"></div>
     </section>
     <section id="logWrap">
-      <h3>Registro</h3>
+      <h3 data-i18n="u.log">Registro</h3>
       <div id="log"></div>
     </section>
   </main>
 
   <div id="modal" class="hidden">
     <div class="box">
-      <button id="mToggle" title="Minimizar / mostrar">–</button>
+      <button id="mToggle" data-i18n-title="u.minimize" title="Minimizar / mostrar">–</button>
       <h2 id="mTitle"></h2>
       <div id="mBody"></div>
       <div id="mBtns"></div>
     </div>
   </div>
 
+  <script src="i18n.js"></script>
   <script src="config.js"></script>
   <script src="maps.js"></script>
   <script src="engine.js"></script>

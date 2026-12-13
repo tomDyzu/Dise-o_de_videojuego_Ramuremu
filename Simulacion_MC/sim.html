@@ -8,40 +8,41 @@
 </head>
 <body>
   <header>
-    <h1>MODERN COLISEUM <small>simulador automático (bots)</small></h1>
+    <h1>MODERN COLISEUM <small data-i18n="s.subtitle">simulador automático (bots)</small></h1>
     <div id="status"></div>
-    <a href="index.html" class="navlink">← Jugar (hotseat)</a>
+    <a href="index.html" class="navlink" data-i18n="s.back">← Jugar (hotseat)</a>
+    <label class="lang"><span data-i18n="u.lang">Idioma</span> <select id="langSel"></select></label>
   </header>
   <main class="sim">
     <section class="panel" id="form">
-      <h3>Configuración</h3>
-      <label>Partidas <input type="number" id="nGames" value="500" min="1" max="100000"></label>
-      <label>Mapa
+      <h3 data-i18n="s.config">Configuración</h3>
+      <label><span data-i18n="s.games">Partidas</span> <input type="number" id="nGames" value="500" min="1" max="100000"></label>
+      <label><span data-i18n="s.map">Mapa</span>
         <select id="map"></select>
       </label>
-      <label>Selección de personajes
+      <label><span data-i18n="s.draft">Selección de personajes</span>
         <select id="draft">
-          <option value="random">Aleatoria (cada partida es distinta)</option>
-          <option value="fixed">Equipos fijos</option>
+          <option value="random" data-i18n="s.random">Aleatoria (cada partida es distinta)</option>
+          <option value="fixed" data-i18n="s.fixed">Equipos fijos</option>
         </select>
       </label>
       <div id="fixedTeams" class="hidden">
-        <div class="team"><b class="p0c">Jugador A</b> (en orden de salida)<div id="teamA"></div></div>
-        <div class="team"><b class="p1c">Jugador B</b> (en orden de salida)<div id="teamB"></div></div>
+        <div class="team"><b class="p0c" data-i18n="u.pA">Jugador A</b> <span data-i18n="s.teamOrder">(en orden de salida)</span><div id="teamA"></div></div>
+        <div class="team"><b class="p1c" data-i18n="u.pB">Jugador B</b> <span data-i18n="s.teamOrder">(en orden de salida)</span><div id="teamB"></div></div>
       </div>
-      <label>Semilla <input type="number" id="seed" value="1"> <span class="muted">misma semilla + misma config = mismos resultados</span></label>
+      <label><span data-i18n="s.seed">Semilla</span> <input type="number" id="seed" value="1"> <span class="muted" data-i18n="s.seedNote">misma semilla + misma config = mismos resultados</span></label>
       <div class="row">
-        <button class="primary" id="run">▶ Simular</button>
-        <button id="stop" disabled>■ Parar</button>
-        <button id="copy" disabled>Copiar resultados</button>
+        <button class="primary" id="run" data-i18n="s.run">▶ Simular</button>
+        <button id="stop" disabled data-i18n="s.stop">■ Parar</button>
+        <button id="copy" disabled data-i18n="s.copy">Copiar resultados</button>
       </div>
       <div class="progress"><div id="bar"></div></div>
-      <p class="muted">Los números de equilibrio se leen de <code>config.js</code>: cámbialos, guarda y recarga esta página (F5).
-        Los bots juegan con una estrategia sencilla, así que los resultados son orientativos: sirven sobre todo para comparar <i>antes / después</i> de un cambio.</p>
+      <p class="muted" data-i18n-html="s.note"></p>
     </section>
     <section id="results"></section>
   </main>
 
+  <script src="i18n.js"></script>
   <script src="config.js"></script>
   <script src="maps.js"></script>
   <script src="engine.js"></script>
