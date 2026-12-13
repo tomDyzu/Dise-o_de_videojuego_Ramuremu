@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Modern Coliseum — Simulador</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>MODERN COLISEUM <small>simulador 1v1</small></h1>
+    <div id="status"></div>
+    <a href="sim.html" style="color:#8fc3ff;text-decoration:none">Simulador automático →</a>
+    <button id="btnNew">Nueva partida</button>
+  </header>
+  <div id="flash"></div>
+  <main>
+    <section id="boardWrap">
+      <div id="board"></div>
+      <div id="legend">
+        <span><i class="sw wall"></i>Pared</span>
+        <span><i class="sw window"></i>Ventana</span>
+        <span><i class="sw spawnA"></i>Spawn A</span>
+        <span><i class="sw spawnB"></i>Spawn B</span>
+        <span><i class="sw dropcell"></i>Casilla de drop</span>
+        <span><i class="sw reach"></i>Alcanzable</span>
+        <span><i class="sw range"></i>Alcance del arma</span>
+      </div>
+    </section>
+    <section id="side">
+      <div id="turnPanel"></div>
+      <div id="players"></div>
+    </section>
+    <section id="logWrap">
+      <h3>Registro</h3>
+      <div id="log"></div>
+    </section>
+  </main>
+
+  <div id="modal" class="hidden">
+    <div class="box">
+      <button id="mToggle" title="Minimizar / mostrar">–</button>
+      <h2 id="mTitle"></h2>
+      <div id="mBody"></div>
+      <div id="mBtns"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="maps.js"></script>
+  <script src="engine.js"></script>
+  <script src="bots.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

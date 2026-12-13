@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Modern Coliseum — Simulador automático</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="sim.css">
+</head>
+<body>
+  <header>
+    <h1>MODERN COLISEUM <small>simulador automático (bots)</small></h1>
+    <div id="status"></div>
+    <a href="index.html" class="navlink">← Jugar (hotseat)</a>
+  </header>
+  <main class="sim">
+    <section class="panel" id="form">
+      <h3>Configuración</h3>
+      <label>Partidas <input type="number" id="nGames" value="500" min="1" max="100000"></label>
+      <label>Mapa
+        <select id="map"></select>
+      </label>
+      <label>Selección de personajes
+        <select id="draft">
+          <option value="random">Aleatoria (cada partida es distinta)</option>
+          <option value="fixed">Equipos fijos</option>
+        </select>
+      </label>
+      <div id="fixedTeams" class="hidden">
+        <div class="team"><b class="p0c">Jugador A</b> (en orden de salida)<div id="teamA"></div></div>
+        <div class="team"><b class="p1c">Jugador B</b> (en orden de salida)<div id="teamB"></div></div>
+      </div>
+      <label>Semilla <input type="number" id="seed" value="1"> <span class="muted">misma semilla + misma config = mismos resultados</span></label>
+      <div class="row">
+        <button class="primary" id="run">▶ Simular</button>
+        <button id="stop" disabled>■ Parar</button>
+        <button id="copy" disabled>Copiar resultados</button>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <p class="muted">Los números de equilibrio se leen de <code>config.js</code>: cámbialos, guarda y recarga esta página (F5).
+        Los bots juegan con una estrategia sencilla, así que los resultados son orientativos: sirven sobre todo para comparar <i>antes / después</i> de un cambio.</p>
+    </section>
+    <section id="results"></section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="maps.js"></script>
+  <script src="engine.js"></script>
+  <script src="bots.js"></script>
+  <script src="sim.js"></script>
+</body>
+</html>

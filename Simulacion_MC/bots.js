@@ -1,0 +1,316 @@
+// ============================================================
+//  MODERN COLISEUM — BOT HEURÍSTICO
+//  Juega con las mismas acciones que un humano (usa el motor).
+//  Estrategia sencilla:
+//   1. Equipa lo mejor que tenga y se cura si le compensa.
+//   2. Evalúa cada casilla alcanzable: daño esperado que puede hacer
+//      desde ahí − amenaza del rival + valor de drops + acercarse.
+//   3. Se mueve a la mejor y dispara / lanza granada / recoge drop.
+// ============================================================
+(function (global) {
+  'use strict';
+  const { CARD_INFO } = global.MC;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const manh = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+  class Bot {
+    // opts.delay: ms entre acciones (para verlo jugar); opts.roster: personajes preferidos en orden
+    constructor(opts = {}) {
+      this.delay = opts.delay || 0;
+      this.roster = opts.roster || null;
+      this.isBot = true;
+    }
+    async pause(g) { if (this.delay) { g.emit(); await sleep(this.delay); } }
+
+    // ---------- valoración ----------
+    hitProb(ch, w, dist) {
+      if (ch.key === 'heartbeat') return 0.55;            // 1/6 + Pacto de almas
+      if (!w.hitOn || (w.autoHitWithin && dist <= w.autoHitWithin)) return 1;
+      return w.hitOn.length / 6;
+    }
+    perHit(g, ch, kind) {
+      return (ch.key === 'nocturne' && kind === 'daga') ? g.charCfg('nocturne').dagaDmg : g.cfg.WEAPONS[kind].dmg;
+    }
+    // Daño esperado final contra `tgt` partiendo de un daño bruto esperado
+    finalDamage(g, src, tgt, raw, ignoreVest) {
+      const CH = g.cfg.CHARACTERS;
+      let d = raw;
+      if (src.key === 'heartbeat') d *= CH.heartbeat.dmgMult;
+      if (src.key === 'baraquiel') d += CH.baraquiel.dmgDealtMod;
+      if (!ignoreVest && tgt.equip.vest) d -= g.cfg.VESTS[CARD_INFO[tgt.equip.vest.kind].level];
+      if (d <= 0) return 0;
+      if (tgt.key === 'baraquiel') d += CH.baraquiel.dmgTakenMod;
+      if (tgt.key === 'powder') d += CH.powder.dmgTakenMod;
+      if (tgt.key === 'rino') d *= 1 + (CH.rino.doubleMult - 1) * CH.rino.doubleOn.length / 6;
+      if (tgt.key === 'lowtea') d *= 1 - CH.lowtea.dodgeOn.length / 6;
+      return Math.max(0, d);
+    }
+    // Daño esperado si `pid` dispara ahora mismo (según posiciones actuales)
+    shootEV(g, pid) {
+      const info = g.shootInfo(pid);
+      if (!info.ok) return { ev: 0 };
+      const ch = g.activeChar(pid), kind = ch.equip.weapon.kind, w = info.weapon;
+      const raw = info.maxShots * this.hitProb(ch, w, info.dist) * this.perHit(g, ch, kind);
+      const tgt = info.target;
+      let ev = this.finalDamage(g, ch, tgt, raw, !!w.ignoreVest);
+      if (ev >= tgt.hp) ev += 6;                          // bonus por posible muerte
+      // Gastar el chaleco del rival también tiene valor (el siguiente disparo entra entero)
+      if (!w.ignoreVest && tgt.equip.vest && tgt.key !== 'rino' && raw > 0)
+        ev += 0.7 * g.cfg.VESTS[CARD_INFO[tgt.equip.vest.kind].level];
+      return { ev, n: info.maxShots };
+    }
+    // Granada directa a la casilla del rival
+    grenadeEV(g, pid) {
+      const me = g.players[pid], ch = g.activeChar(pid), en = g.activeChar(1 - pid), G = g.cfg.GRENADE;
+      const card = me.hand.find(c => c.kind === 'granada');
+      if (!card || !en) return { ev: 0 };
+      if (cheb(ch, en) > G.range || !g.losClear(ch.x, ch.y, en.x, en.y, 0)) return { ev: 0 };
+      const p = ch.key === 'heartbeat' ? 0.55 : 1;
+      let ev = this.finalDamage(g, ch, en, G.dmg * p, G.ignoreVest);
+      if (G.selfDamage && cheb(ch, en) <= G.radius) ev -= this.finalDamage(g, ch, ch, G.dmg * p, true) * 1.5;
+      if (ev >= en.hp) ev += 6;
+      return { ev, card, x: en.x, y: en.y };
+    }
+    // Amenaza que sufre `pid` desde el rival en su posición actual
+    threat(g, pid) {
+      const en = g.activeChar(1 - pid);
+      if (!en || !en.equip.weapon) return 0;
+      return this.shootEV(g, 1 - pid).ev;
+    }
+    needsResources(g, pid) {
+      const ch = g.activeChar(pid), p = g.players[pid];
+      if (!ch.equip.weapon) return 2;
+      const w = g.cfg.WEAPONS[ch.equip.weapon.kind];
+      if (w.ammo && g.countAmmo(pid, w.ammo) < 2) return 1.5;
+      return p.hand.length < 4 ? 1 : 0.5;
+    }
+    evalCell(g, pid, x, y) {
+      const ch = g.activeChar(pid), en = g.activeChar(1 - pid);
+      const ox = ch.x, oy = ch.y;
+      ch.x = x; ch.y = y;
+      let score = 0;
+      const atk = Math.max(this.shootEV(g, pid).ev, this.grenadeEV(g, pid).ev);
+      score += atk;
+      // en partidas largas se vuelve más agresivo para evitar bloqueos
+      const caution = g.round > 40 ? 0.2 : 0.6;
+      score -= caution * this.threat(g, pid);
+      if (g.drops.some(d => manh(d, ch) === 1)) score += 4 * this.needsResources(g, pid);
+      if (en && atk <= 0) {
+        const w = ch.equip.weapon ? g.cfg.WEAPONS[ch.equip.weapon.kind] : null;
+        if (w) {
+          const d = cheb(ch, en);
+          const ideal = Math.min(w.range, 3);
+          score -= (g.round > 40 ? 0.6 : 0.35) * Math.max(0, manh(ch, en) - ideal);
+          if (w.minRange && d < w.minRange) score -= 2;
+        } else {
+          // sin arma: buscar drops y no acercarse
+          if (g.drops.length) score -= 0.3 * Math.min(...g.drops.map(dr => manh(dr, ch)));
+          score += 0.1 * manh(ch, en);
+        }
+      }
+      ch.x = ox; ch.y = oy;
+      return score;
+    }
+
+    // ---------- cartas ----------
+    weaponScore(g, pid, ch, kind) {
+      const w = g.cfg.WEAPONS[kind];
+      const p = this.hitProb(ch, w, 2);
+      const ammo = w.ammo ? g.countAmmo(pid, w.ammo) : 99;
+      const shots = ch.key === 'showmaker' ? 1 : w.shots;
+      const raw = shots * p * this.perHit(g, ch, kind);
+      // daño real contra el rival actual (el chaleco solo cuenta si es permanente: Rino)
+      const en = g.activeChar(1 - pid);
+      let s = en ? this.finalDamage(g, ch, en, raw, w.ignoreVest || en.key !== 'rino') : raw;
+      if (w.ammo && ammo === 0) s *= 0.3;
+      s += Math.min(w.range, 4) * 1.2 + (w.move || 0) * 0.6;
+      return s;
+    }
+    cardValue(g, pid, c) {
+      const ch = g.activeChar(pid), info = CARD_INFO[c.kind];
+      if (!ch) return 1;
+      const cw = ch.equip.weapon ? g.cfg.WEAPONS[ch.equip.weapon.kind] : null;
+      switch (info.cat) {
+        case 'heal':
+          if (ch.key === 'rino' || ch.key === 'heartbeat') return c.kind === 'botiquin' && ch.key === 'rino' ? 6 : 1;
+          return c.kind === 'botiquin' ? 8 : 5;
+        case 'grenade': return 6;
+        case 'ammo':
+          if (cw && cw.ammo === info.ammo) return 7;
+          return g.players[pid].hand.some(h => CARD_INFO[h.kind].cat === 'weapon' && g.cfg.WEAPONS[h.kind].ammo === info.ammo) ? 4 : 1;
+        case 'weapon': {
+          if (!g.canEquip(ch, c).ok) return 0;
+          const cur = ch.equip.weapon ? this.weaponScore(g, pid, ch, ch.equip.weapon.kind) : 0;
+          return this.weaponScore(g, pid, ch, c.kind) > cur + 0.5 ? 7 : 1;
+        }
+        case 'vest': case 'backpack': {
+          if (!g.canEquip(ch, c).ok) return 0;
+          const cur = ch.equip[info.cat] ? CARD_INFO[ch.equip[info.cat].kind].level : 0;
+          return info.level > cur ? (info.cat === 'vest' ? 6 : 3) : 1;
+        }
+      }
+      return 1;
+    }
+    worstCards(g, pid, n) {
+      return g.players[pid].hand.slice().sort((a, b) => this.cardValue(g, pid, a) - this.cardValue(g, pid, b)).slice(0, n).map(c => c.uid);
+    }
+
+    // ---------- decisiones ----------
+    async decide(g, pid, kind, d) {
+      const me = g.players[pid];
+      switch (kind) {
+        case 'draftPick': {
+          if (this.roster) { const k = this.roster.find(k => d.available.includes(k)); if (k) return k; }
+          return g.pick(d.available);
+        }
+        case 'goFirst': return g.rng() < 0.5;
+        case 'firstChar': case 'nextChar': {
+          if (this.roster) { const k = this.roster.find(k => d.options.includes(k)); if (k) return k; }
+          return g.pick(d.options);   // orden de salida al azar (para no sesgar estadísticas)
+        }
+        case 'spawn': {
+          const en = g.activeChar(1 - pid);
+          if (!en) return d.cells[0];
+          const sc = c => (g.losClear(en.x, en.y, c.x, c.y, 0) ? -10 : 0) + manh(c, en);
+          return d.cells.slice().sort((a, b) => sc(b) - sc(a))[0];
+        }
+        case 'draw': return this.drawChoice(g, pid, d.options);
+        case 'keepDice': return d.dice.filter(x => x.v >= 4).map(x => x.i);
+        case 'discardDown': return this.worstCards(g, pid, d.n);
+        case 'revive': return true;
+        case 'pacto': return d.hp - d.need >= 4;
+        case 'dropCell': {
+          const ch = g.activeChar(pid);
+          return d.cells.slice().sort((a, b) => manh(a, ch) - manh(b, ch))[0];
+        }
+      }
+      return null;
+    }
+    drawChoice(g, pid, options) {
+      const ch = g.activeChar(pid), hand = g.players[pid].hand;
+      const weaponInHand = hand.some(c => CARD_INFO[c.kind].cat === 'weapon' && g.canEquip(ch, c).ok);
+      const noWeapon = !ch.equip.weapon && !weaponInHand;
+      if (options.includes('obj1')) return noWeapon ? 'eq1' : 'obj1';
+      if (noWeapon) return 'eq2';
+      const wk = ch.equip.weapon ? ch.equip.weapon.kind : hand.find(c => CARD_INFO[c.kind].cat === 'weapon' && g.canEquip(ch, c).ok).kind;
+      const w = g.cfg.WEAPONS[wk];
+      if (w.ammo && g.countAmmo(pid, w.ammo) < 1) {
+        // sin munición: si tengo munición del otro tipo, busco un arma que la use
+        const other = w.ammo === 'light' ? 'heavy' : 'light';
+        const otherWeapon = hand.some(c => CARD_INFO[c.kind].cat === 'weapon' && g.cfg.WEAPONS[c.kind].ammo === other && g.canEquip(ch, c).ok);
+        if (g.countAmmo(pid, other) >= 2 && !otherWeapon && !(ch.key === 'eagle' && ch.firstWeapon)) return 'eq2';
+        return 'obj2';
+      }
+      if (w.ammo && g.countAmmo(pid, w.ammo) < 3) return 'obj2';
+      return 'mix';
+    }
+
+    // ---------- turno ----------
+    async equipBest(g, pid) {
+      const ch = g.cur(), p = g.players[pid];
+      if (!ch) return;
+      const weapons = p.hand.filter(c => CARD_INFO[c.kind].cat === 'weapon' && g.canEquip(ch, c).ok);
+      if (weapons.length) {
+        const cur = ch.equip.weapon ? this.weaponScore(g, pid, ch, ch.equip.weapon.kind) : -1;
+        const best = weapons.map(c => ({ c, s: this.weaponScore(g, pid, ch, c.kind) })).sort((a, b) => b.s - a.s)[0];
+        if (best.s > cur + 0.5) { await g.equip(best.c.uid); await this.pause(g); }
+      }
+      for (const cat of ['vest', 'backpack']) {
+        const cur = ch.equip[cat] ? CARD_INFO[ch.equip[cat].kind].level : 0;
+        const best = p.hand.filter(c => CARD_INFO[c.kind].cat === cat && g.canEquip(ch, c).ok && CARD_INFO[c.kind].level > cur)
+          .sort((a, b) => CARD_INFO[b.kind].level - CARD_INFO[a.kind].level)[0];
+        if (best) { await g.equip(best.uid); await this.pause(g); }
+      }
+    }
+    async healPhase(g, pid) {
+      const p = g.players[pid];
+      for (let guard = 0; guard < 10; guard++) {
+        const ch = g.cur();
+        if (!ch || g.turn.ended || ch.key === 'rino' || ch.key === 'heartbeat') return;
+        const bonus = ch.key === 'baraquiel' ? g.charCfg('baraquiel').healBonus : 0;
+        const missing = ch.maxHp - ch.hp;
+        const vendas = p.hand.filter(c => c.kind === 'venda'), botis = p.hand.filter(c => c.kind === 'botiquin');
+        let use = null;
+        if (ch.gladiadorActive) use = vendas[0] || botis[0];
+        else if (vendas.length && missing >= g.cfg.HEAL.venda + bonus) use = vendas[0];
+        else if (botis.length && missing >= g.cfg.HEAL.botiquin + bonus && (botis.length >= 2 || ch.hp <= ch.maxHp / 2)) use = botis[0];
+        else if (ch.key === 'baraquiel' && vendas.length >= 2) use = vendas[0];   // Bendición: daño al rival
+        if (!use) return;
+        await g.heal(use.uid); await this.pause(g);
+      }
+    }
+    async abilities(g, pid) {
+      const ch = g.cur(), p = g.players[pid], t = g.turn;
+      if (ch.key === 'lowtea' && !t.manoOculta && !t.mode) {
+        for (const j of [0, 1]) if (p.keptFromLast[j] && p.dice[j] > p.dice[1 - j]) { await g.manoOculta(j); break; }
+      }
+      if (ch.key === 'showmaker' && !t.dominio && p.hand.length >= 5) {
+        const cost = g.charCfg('showmaker').dominioCost;
+        const junk = p.hand.filter(c => this.cardValue(g, pid, c) <= 2);
+        if (junk.length >= cost) {
+          const w = ch.equip.weapon ? g.cfg.WEAPONS[ch.equip.weapon.kind] : null;
+          let kind = 'granada';
+          if (w && w.ammo && g.countAmmo(pid, w.ammo) < 2) kind = 'ammo_' + w.ammo;
+          else if (ch.hp < ch.maxHp * 0.6) kind = 'botiquin';
+          if (g.decks.obj.some(c => c.kind === kind)) { await g.dominio(junk.slice(0, cost).map(c => c.uid), kind); await this.pause(g); }
+        }
+      }
+      if (ch.key === 'eagle' && !t.recarga) {
+        const junk = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq' && this.cardValue(g, pid, c) <= 1);
+        if (junk.length) { await g.recarga(junk.map(c => c.uid)); await this.pause(g); }
+      }
+    }
+    planMove(g, pid) {
+      const ch = g.cur(), p = g.players[pid], M = g.cfg.MAX_STEPS, mod = g.moveMod(ch);
+      const modes = ch.key === 'rino'
+        ? [{ mode: 'fixed', steps: Math.max(0, g.charCfg('rino').fixedMove + mod), cost: 0 }]
+        : [
+          { mode: 'd0', steps: Math.max(0, Math.min(M, p.dice[0]) + mod), cost: 0.15 },
+          { mode: 'd1', steps: Math.max(0, Math.min(M, p.dice[1]) + mod), cost: 0.15 },
+          { mode: 'sum', steps: Math.max(0, Math.min(M, p.dice[0] + p.dice[1]) + mod), cost: 0.3 },
+        ];
+      let best = { score: this.evalCell(g, pid, ch.x, ch.y), mode: null, dest: null };
+      const cache = new Map();
+      for (const m of modes) {
+        for (const [k, d] of g.reachableWith(ch, m.steps)) {
+          if (!cache.has(k)) { const [x, y] = k.split(',').map(Number); cache.set(k, this.evalCell(g, pid, x, y)); }
+          const s = cache.get(k) - m.cost - d * 0.01;
+          if (s > best.score) { const [x, y] = k.split(',').map(Number); best = { score: s, mode: m.mode, dest: { x, y } }; }
+        }
+      }
+      return best;
+    }
+    async playTurn(g, pid) {
+      const alive = () => g.turn && !g.turn.ended && g.winner == null && g.cur();
+      await this.pause(g);
+      if (!alive()) return;
+      await this.abilities(g, pid);
+      if (!alive()) return;
+      await this.equipBest(g, pid);
+      await this.healPhase(g, pid);
+      if (!alive()) return;
+      const plan = this.planMove(g, pid);
+      if (plan.mode) {
+        await g.chooseMove(plan.mode);
+        if (plan.dest) { await this.pause(g); await g.moveTo(plan.dest.x, plan.dest.y); }
+        await this.pause(g);
+      }
+      for (let i = 0; i < 6 && alive(); i++) {
+        await this.equipBest(g, pid);
+        const sh = this.shootEV(g, pid), gr = this.grenadeEV(g, pid);
+        const dropI = g.adjacentDrop(pid);
+        const dropV = dropI >= 0 ? 4 * this.needsResources(g, pid) : 0;
+        const best = Math.max(sh.ev, gr.ev, dropV);
+        if (best <= 0) break;
+        if (best === gr.ev) await g.throwGrenade(gr.card.uid, gr.x, gr.y);
+        else if (best === sh.ev) await g.shoot(sh.n);
+        else await g.pickupDrop();
+        await this.pause(g);
+      }
+      if (alive()) await g.pass();
+    }
+  }
+
+  global.MCBot = Bot;
+})(typeof window !== 'undefined' ? window : globalThis);
