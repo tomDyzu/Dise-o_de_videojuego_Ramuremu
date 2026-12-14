@@ -48,6 +48,8 @@ window.MC_CONFIG = {
              'Pacifista: tu daño causado −2. Daño recibido −2.'],
       desc_zh: ['祝福：你的治疗额外 +2，并且所有敌人直接失去 1 HP。出场时检索一个医疗包。',
                 '和平主义者：你造成的伤害 −2，受到的伤害 −2。'],
+      duo: 'Orar (dúo): puedes usar tus cartas de curación en tu aliado, a cualquier distancia.',
+      duo_zh: '祈祷（双人）：你可以对队友使用治疗牌，不限距离。',
     },
     rino: {
       name: 'Rino', name_zh: '里诺', hp: 35, fixedMove: 5, doubleOn: [6], doubleMult: 2,
@@ -93,6 +95,8 @@ window.MC_CONFIG = {
       desc_zh: ['阶级主义：不装备 1 级防弹衣或 1 级背包。',
                 '极致优雅：受到伤害时掷一颗骰子；掷出 5–6 则闪避并回复 5 HP。',
                 '暗手：每回合 1 次，把一颗保留骰子的点数复制到另一颗上。'],
+      duo: 'Gentileza (dúo): cuando esquivas un ataque, tu aliado también se cura +5.',
+      duo_zh: '温柔（双人）：你闪避攻击时，你的队友也回复 5 HP。',
     },
     showmaker: {
       name: 'ShowMaker', name_zh: '许秀', hp: 16, dominioCost: 3,
@@ -102,6 +106,8 @@ window.MC_CONFIG = {
       desc_zh: ['支配：每回合 1 次，弃掉 3 张牌并检索一张指定的道具牌。',
                 '瞬发：武器每回合只能射出 1 发子弹。',
                 '灯光与动作：移动时可穿过墙壁和窗户（须停在空格子上）。'],
+      duo: '¡¡¡Sorpresa!!! (dúo): 1 vez por partida, cambias tu posición con la de tu compañero. No acaba tu turno.',
+      duo_zh: '惊喜！！！（双人）：每局 1 次，与队友交换位置。不结束回合。',
     },
     powder: {
       name: 'Powder', name_zh: '炮炮', hp: 16, dmgTakenMod: 2, killDrawObj: 5, extraObj: 1,
@@ -120,6 +126,8 @@ window.MC_CONFIG = {
       desc_zh: ['军火库：回合开始时额外抽 1 张装备牌。',
                 '换装：每回合 1 次，弃掉若干装备牌并抽同样数量的道具牌。',
                 '忠诚：只能使用第一次装备的那种武器。'],
+      duo: 'Experiencia madura (dúo): 1 vez por turno, envías una carta de equipamiento a tu aliado, a cualquier distancia.',
+      duo_zh: '老练经验（双人）：每回合 1 次，可将一张装备牌送给队友，不限距离。',
     },
   },
 };

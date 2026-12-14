@@ -16,6 +16,12 @@
   <main class="sim">
     <section class="panel" id="form">
       <h3 data-i18n="s.config">Configuración</h3>
+      <label><span data-i18n="u.mode">Modo de juego</span>
+        <select id="mode">
+          <option value="1v1" data-i18n="u.m1v1">1 vs 1</option>
+          <option value="2v2" data-i18n="u.m2v2">2 vs 2</option>
+        </select>
+      </label>
       <label><span data-i18n="s.games">Partidas</span> <input type="number" id="nGames" value="500" min="1" max="100000"></label>
       <label><span data-i18n="s.map">Mapa</span>
         <select id="map"></select>
@@ -27,8 +33,9 @@
         </select>
       </label>
       <div id="fixedTeams" class="hidden">
-        <div class="team"><b class="p0c" data-i18n="u.pA">Jugador A</b> <span data-i18n="s.teamOrder">(en orden de salida)</span><div id="teamA"></div></div>
-        <div class="team"><b class="p1c" data-i18n="u.pB">Jugador B</b> <span data-i18n="s.teamOrder">(en orden de salida)</span><div id="teamB"></div></div>
+        <div class="team"><b class="p0c" id="teamALabel">Jugador A</b> <span data-i18n="s.teamOrder">(en orden de salida)</span><div id="teamA"></div></div>
+        <div class="team"><b class="p1c" id="teamBLabel">Jugador B</b> <span data-i18n="s.teamOrder">(en orden de salida)</span><div id="teamB"></div></div>
+        <p class="muted hidden" id="fixed2v2Note" data-i18n="s.fixed2v2"></p>
       </div>
       <label><span data-i18n="s.seed">Semilla</span> <input type="number" id="seed" value="1"> <span class="muted" data-i18n="s.seedNote">misma semilla + misma config = mismos resultados</span></label>
       <div class="row">

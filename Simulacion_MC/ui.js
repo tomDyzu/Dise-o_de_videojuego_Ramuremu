@@ -78,7 +78,7 @@
 
   function charOption(key, extra) {
     const c = CFG.CHARACTERS[key];
-    return { label: `${cn(key)} — ${c.hp} HP${extra || ''}`, value: key, desc: h('div', {}, ...I.charDesc(key).map(d => h('div', {}, '• ' + d))) };
+    return { label: `${cn(key)} — ${c.hp} HP${extra || ''}`, value: key, desc: h('div', {}, ...I.charDesc(key, game && game.duo).map(d => h('div', {}, '• ' + d))) };
   }
 
   // ---------------- controlador humano ----------------
@@ -89,11 +89,17 @@
       const P = g.players[pid].name;
       switch (kind) {
         case 'draftPick': {
-          const node = h('div', { class: 'muted' }, ...g.players.map(p => h('div', {}, `${p.name}: ${p.roster.map(cn).join(', ') || '—'}`)));
-          return ask({ title: t('u.draftPick', { p: P }), node, options: data.available.map(k => charOption(k)) });
+          const node = h('div', { class: 'muted' }, ...g.teams.map(T => h('div', {}, `${g.teamName(T.id)}: ${T.roster.map(cn).join(', ') || '—'}`)));
+          const title = g.duo ? t('u.draftPickTeam', { team: g.teamName(data.team), p: P }) : t('u.draftPick', { p: P });
+          return ask({ title, node, options: data.available.map(k => charOption(k)) });
         }
+        case 'assignChars':
+          return ask({
+            title: t('u.assignT', { team: g.teamName(g.teamOf(pid)), p: P }), text: t('u.assignX', { p2: g.players[data.mate].name }),
+            multi: { items: data.options.map(k => ({ label: `${cn(k)} — ${CFG.CHARACTERS[k].hp} HP`, value: k })), min: 2, max: 2 },
+          });
         case 'goFirst':
-          return ask({ title: t('u.goFirstT', { p: P }), text: t('u.goFirstX'), options: [{ label: t('u.playFirst'), value: true }, { label: t('u.playSecond'), value: false }] });
+          return ask({ title: t('u.goFirstT', { p: g.duo ? g.teamName(g.teamOf(pid)) : P }), text: t(g.duo ? 'u.goFirstTeamX' : 'u.goFirstX'), options: [{ label: t('u.playFirst'), value: true }, { label: t('u.playSecond'), value: false }] });
         case 'firstChar':
           await ask({ title: t('u.secretT', { p: P }), text: t('u.secretX', { p: P }), options: [{ label: t('u.ready'), value: 1, primary: true }] });
           return ask({ title: t('u.firstCharT', { p: P }), options: data.options.map(k => charOption(k)) });
@@ -173,7 +179,7 @@
     reachCache = (tu && !tu.ended && !game.busy) ? game.reachable() : null;
     // estado
     $('#status').textContent = game.winner != null
-      ? (game.winner < 0 ? t('u.drawRes') : t('u.wins', { p: game.players[game.winner].name }))
+      ? (game.winner < 0 ? t('u.drawRes') : t('u.wins', { p: game.teamName(game.winner) }))
       : (tu && cur
         ? t('u.status', { r: game.round, p: game.players[tu.pid].name, c: cur.name, n: CFG.DROP_EVERY - ((game.round - 1) % CFG.DROP_EVERY) })
         : t('u.statusIdle', { r: game.round || '—', map: game.map.name }));
@@ -240,8 +246,9 @@
         const ch = game.charAt(x, y);
         if (ch) {
           const isCur = cur && ch === cur;
-          cell.append(h('div', { class: `token p${ch.owner}${isCur ? ' current' : ''}`, title: `${ch.name} (${game.players[ch.owner].name}) ${ch.hp}/${ch.maxHp} HP` },
-            tokenLabel(ch.name), h('span', { class: 'hp' }, ch.hp)));
+          const owner = game.players[ch.owner];
+          cell.append(h('div', { class: `token p${owner.team}${isCur ? ' current' : ''}`, title: `${ch.name} (${owner.name}) ${ch.hp}/${ch.maxHp} HP` },
+            tokenLabel(ch.name), h('span', { class: 'hp' }, ch.hp), game.duo ? h('span', { class: 'tag' }, owner.tag) : null));
         }
         b.append(cell);
       }
@@ -254,16 +261,24 @@
       h('div', {}, h('b', {}, ch.name), ` — ${ch.hp}/${ch.maxHp} HP`, ch.gladiadorActive ? h('b', { style: 'color:#ff6' }, t('u.gladActive')) : null, ch.onBoard ? h('span', { class: 'muted' }, ` · ${coord(ch.x, ch.y)}`) : null),
       h('div', { class: 'hpbar' }, h('div', { style: `width:${100 * ch.hp / ch.maxHp}%` })),
       h('div', { class: 'equip' }, eq.length ? eq : h('span', { class: 'muted' }, t('u.noEquip'))),
-      detailed ? I.charDesc(ch.key).map(d => h('div', { class: 'abil' }, '• ' + d)) : null);
+      detailed ? I.charDesc(ch.key, game.duo).map(d => h('div', { class: 'abil' }, '• ' + d)) : null);
   }
 
   function handList(pid, interactive) {
     const p = game.players[pid], cur = game.activeChar(pid), box = h('div', {});
     const sorted = p.hand.slice().sort((a, b) => (CARD_INFO[a.kind].deck + a.kind).localeCompare(CARD_INFO[b.kind].deck + b.kind));
+    // 2v2: acciones con el compañero
+    const ally = interactive && game.duo ? game.allyChar(pid) : null;
+    const orar = ally && cur.key === 'baraquiel' && ally.key !== 'rino';
+    const canPass = interactive && game.duo ? game.canPassCard(pid) : null;
+    const canSend = interactive && game.duo && cur.key === 'eagle' ? game.canSendEquip(pid) : null;
     for (const c of sorted) {
       const info = CARD_INFO[c.kind], btns = [];
       if (interactive) {
         if (info.cat === 'heal') btns.push(h('button', { onclick: () => doAct(game.heal(c.uid)) }, t('u.heal')));
+        if (info.cat === 'heal' && orar) btns.push(h('button', { onclick: () => doAct(game.heal(c.uid, ally.owner)) }, t('u.healAlly', { a: ally.name })));
+        if (canPass && canPass.ok) btns.push(h('button', { title: t('u.passTitle', { a: canPass.ally.name }), onclick: () => doAct(game.passCard(c.uid)) }, t('u.passCard')));
+        if (canSend && canSend.ok && info.deck === 'eq') btns.push(h('button', { title: t('u.sendTitle', { a: canSend.ally.name }), onclick: () => doAct(game.sendEquip(c.uid)) }, t('u.sendEq')));
         if (['weapon', 'vest', 'backpack'].includes(info.cat)) {
           const can = game.canEquip(cur, c);
           btns.push(h('button', { disabled: !can.ok, title: can.ok ? '' : can.reason, onclick: () => doAct(game.equip(c.uid)) }, t('u.equip')));
@@ -281,14 +296,15 @@
     const panel = $('#turnPanel'); panel.innerHTML = '';
     const tu = game.turn, cur = game.cur();
     if (game.winner != null) {
-      panel.append(h('div', { class: 'panel' }, h('h3', {}, game.winner < 0 ? t('u.drawRes') : t('u.winsBig', { p: game.players[game.winner].name })),
+      panel.append(h('div', { class: 'panel' }, h('h3', {}, game.winner < 0 ? t('u.drawRes') : t('u.winsBig', { p: game.teamName(game.winner) })),
         h('div', { class: 'muted' }, t('u.rounds', { n: game.round })), h('button', { class: 'primary', onclick: newGame }, t('u.newGame'))));
       return;
     }
     if (!tu || !cur) { panel.append(h('div', { class: 'panel muted' }, t('u.preparing'))); return; }
     const p = game.players[tu.pid], can = myTurn();
     const box = h('div', { class: 'panel' });
-    box.append(h('h3', { class: 'p' + tu.pid + 'c' }, t('u.turnOf', { p: p.name })));
+    box.append(h('h3', { class: 'p' + p.team + 'c' }, t('u.turnOf', { p: p.name }),
+      game.duo ? h('span', { class: 'muted', style: 'font-weight:normal;font-size:12px' }, ' · ' + t('u.mate', { p: game.players[game.allyPid(tu.pid)].name })) : null));
     box.append(charBlock(cur, true));
 
     // dados / movimiento
@@ -320,19 +336,30 @@
     // acciones
     box.append(h('h4', {}, t('u.actions')));
     if (mode && mode.type === 'grenade') box.append(h('div', { class: 'banner' }, t('u.grenadeBanner'), h('button', { onclick: () => { mode = null; render(); } }, t('u.cancel'))));
-    const si = game.shootInfo(tu.pid);
+    const opts = game.shootOptions(tu.pid);
     const shootRow = h('div', { class: 'row' });
-    if (si.ok) {
+    if (opts.length) {
+      const si = opts[0];
       const sel = h('select', {}, ...Array.from({ length: si.maxShots }, (_, i) => h('option', { value: i + 1, selected: i + 1 === si.maxShots }, t('u.bullets', { n: i + 1 }))));
-      const w = si.weapon;
-      const chance = cur.key === 'heartbeat' ? '666' : (!w.hitOn || (w.autoHitWithin && si.dist <= w.autoHitWithin)) ? '100%' : t('u.hitWith', { v: w.hitOn.join(',') });
-      shootRow.append(h('button', { class: 'danger', disabled: !can, onclick: () => doAct(game.shoot(+sel.value)) }, t('u.shootW', { w: si.wname })), sel, h('span', { class: 'muted' }, t('u.at', { t: si.target.name, c: chance })));
-    } else shootRow.append(h('button', { disabled: true }, t('u.shoot')), h('span', { class: 'muted' }, si.reason));
+      const chanceOf = o => { const w = o.weapon; return cur.key === 'heartbeat' ? '666' : (!w.hitOn || (w.autoHitWithin && o.dist <= w.autoHitWithin)) ? '100%' : t('u.hitWith', { v: w.hitOn.join(',') }); };
+      const info = h('span', { class: 'muted' });
+      // con 2 rivales a tiro (2v2) se elige el objetivo
+      const tsel = opts.length > 1 ? h('select', { title: t('u.target') }, ...opts.map(o => h('option', { value: o.tpid }, `${o.target.name} (${o.target.hp} HP)`))) : null;
+      const curOpt = () => (tsel ? opts.find(o => o.tpid === +tsel.value) : si);
+      const upd = () => { const o = curOpt(); info.textContent = tsel ? chanceOf(o) : t('u.at', { t: o.target.name, c: chanceOf(o) }); };
+      if (tsel) tsel.onchange = upd;
+      upd();
+      shootRow.append(...[h('button', { class: 'danger', disabled: !can, onclick: () => doAct(game.shoot(+sel.value, curOpt().tpid)) }, t('u.shootW', { w: si.wname })), tsel, sel, info].filter(Boolean));
+    } else shootRow.append(h('button', { disabled: true }, t('u.shoot')), h('span', { class: 'muted' }, game.shootInfo(tu.pid).reason));
     box.append(shootRow);
     const r2 = h('div', { class: 'row' });
     if (game.adjacentDrop(tu.pid) >= 0) r2.append(h('button', { class: 'primary', disabled: !can, onclick: () => doAct(game.pickupDrop()) }, t('u.pickup')));
     if (cur.key === 'showmaker') r2.append(h('button', { disabled: !can || tu.dominio || p.hand.length < CFG.CHARACTERS.showmaker.dominioCost, onclick: useDominio }, t('u.dominio')));
     if (cur.key === 'eagle') r2.append(h('button', { disabled: !can || tu.recarga || !p.hand.some(c => CARD_INFO[c.kind].deck === 'eq'), onclick: useRecarga }, t('u.recarga')));
+    if (game.duo && cur.key === 'showmaker') {
+      const cs = game.canSorpresa(tu.pid);
+      r2.append(h('button', { disabled: !can || !cs.ok, title: cs.ok ? t('u.sorpresaTitle', { a: cs.ally.name }) : cs.reason, onclick: () => doAct(game.sorpresa()) }, t('u.sorpresa')));
+    }
     r2.append(h('button', { disabled: !can, onclick: () => doAct(game.pass()) }, t('u.pass')));
     box.append(r2);
     const rangeCb = h('input', { type: 'checkbox', checked: showRange });
@@ -347,10 +374,11 @@
 
   function renderPlayers() {
     const wrap = $('#players'); wrap.innerHTML = '';
-    for (const p of game.players) {
+    // por equipos: A (A1, A2) y luego B (B1, B2)
+    for (const p of game.teams.flatMap(T => T.pids).map(id => game.players[id])) {
       const box = h('div', { class: 'panel' });
       const act = game.activeChar(p.id);
-      box.append(h('h3', { class: 'p' + p.id + 'c' }, t('u.order', { p: p.name, n: p.order })));
+      box.append(h('h3', { class: 'p' + p.team + 'c' }, t('u.order', { p: p.name, n: p.order }), p.out ? h('span', { class: 'muted' }, ' · ' + t('u.out')) : null));
       box.append(h('div', { class: 'roster' }, ...p.roster.map(k => {
         const c = p.chars[k];
         return h('span', { class: c.dead ? 'dead' : (p.active === k ? 'act' : '') }, `${c.name} ${c.dead ? '☠' : c.hp + '/' + c.maxHp}`);
@@ -381,16 +409,34 @@
     game = null; mode = null;
     $('#log').innerHTML = '';
     const mapIdx = await ask({ title: t('u.chooseMap'), options: MAPS.map((m, i) => ({ label: I.mapName(m), value: i, desc: t('u.dropCells', { n: m.rows.join('').split('D').length - 1 }) })) });
-    const vs = await ask({ title: t('u.whoPlays'), options: [
+    const gm = await ask({ title: t('u.mode'), options: [
+      { label: t('u.m1v1'), value: '1v1', desc: t('u.m1v1D') },
+      { label: t('u.m2v2'), value: '2v2', desc: t('u.m2v2D') },
+    ] });
+    const vs = await ask({ title: t('u.whoPlays'), options: gm === '1v1' ? [
       { label: t('u.hh'), value: 'hh', desc: t('u.hhD') },
       { label: t('u.hb'), value: 'hb', desc: t('u.hbD') },
       { label: t('u.bb'), value: 'bb', desc: t('u.bbD') },
+    ] : [
+      { label: t('u.h4'), value: 'hhhh', desc: t('u.h4D') },
+      { label: t('u.hhbb'), value: 'hbhb', desc: t('u.hhbbD') },
+      { label: t('u.hbbb'), value: 'hbbb', desc: t('u.hbbbD') },
+      { label: t('u.b4'), value: 'bbbb', desc: t('u.b4D') },
     ] });
     let speed = 450;
-    if (vs !== 'hh') speed = await ask({ title: t('u.speed'), options: [{ label: t('u.slow'), value: 900 }, { label: t('u.normal'), value: 450 }, { label: t('u.fast'), value: 120 }] });
-    const ctl = { hh: [Human, Human], hb: [Human, new window.MCBot({ delay: speed })], bb: [new window.MCBot({ delay: speed }), new window.MCBot({ delay: speed })] }[vs];
-    const names = { hh: [t('u.pA'), t('u.pB')], hb: [t('u.you'), t('u.botVs')], bb: [t('u.botA'), t('u.botB')] }[vs];
-    const g = new Game({ config: CFG, map: MAPS[mapIdx], controllers: ctl, names });
+    if (vs.includes('b')) speed = await ask({ title: t('u.speed'), options: [{ label: t('u.slow'), value: 900 }, { label: t('u.normal'), value: 450 }, { label: t('u.fast'), value: 120 }] });
+    let ctl, names;
+    if (gm === '1v1') {
+      ctl = { hh: [Human, Human], hb: [Human, new window.MCBot({ delay: speed })], bb: [new window.MCBot({ delay: speed }), new window.MCBot({ delay: speed })] }[vs];
+      names = { hh: [t('u.pA'), t('u.pB')], hb: [t('u.you'), t('u.botVs')], bb: [t('u.botA'), t('u.botB')] }[vs];
+    } else {
+      // jugadores 0..3 = A1, B1, A2, B2; cada letra de `vs` dice si es humano (h) o bot (b)
+      const tags = ['A1', 'B1', 'A2', 'B2'];
+      const humans = vs.split('').filter(c => c === 'h').length;
+      ctl = vs.split('').map(c => (c === 'h' ? Human : new window.MCBot({ delay: speed })));
+      names = vs.split('').map((c, i) => (c === 'b' ? t('u.botN', { x: tags[i] }) : humans === 1 ? t('u.youN', { x: tags[i] }) : t('u.player', { x: tags[i] })));
+    }
+    const g = new Game({ config: CFG, map: MAPS[mapIdx], controllers: ctl, names, mode: gm });
     game = g;
     g.onChange = render;
     g.onLog = addLog;
@@ -401,6 +447,8 @@
   // Controlador vacío para partidas abandonadas (nunca resuelve)
   const DeadCtl = { decide: () => new Promise(() => {}), playTurn: () => new Promise(() => {}) };
 
+  // Para depurar desde la consola del navegador: MC_UI.game
+  window.MC_UI = { get game() { return game; }, render: () => render() };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode) { mode = null; render(); } });
   $('#btnNew').onclick = newGame;
   newGame();

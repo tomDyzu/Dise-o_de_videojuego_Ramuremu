@@ -48,6 +48,8 @@ main { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 
 .token.p1 { background: #136b2a; border-color: #49ff6e; }
 .token.current { box-shadow: 0 0 0 3px #fff, 0 0 10px 4px #fff; }
 .token .hp { font-size: 10px; font-weight: 400; }
+.token { position: relative; }
+.token .tag { position: absolute; top: -7px; right: -9px; font-size: 9px; font-weight: 700; background: #111; color: #fff; border: 1px solid #888; border-radius: 6px; padding: 0 2px; line-height: 12px; }
 
 #legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 12px; color: #bbb; }
 .sw { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; border: 1px solid #666; }

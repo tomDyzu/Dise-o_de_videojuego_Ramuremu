@@ -23,8 +23,21 @@
     s.value = def;
     return s;
   }
-  ['captain', 'rino', 'eagle'].forEach(k => $('#teamA').append(charSelect(k)));
-  ['powder', 'lowtea', 'nocturne'].forEach(k => $('#teamB').append(charSelect(k)));
+  // Equipos fijos: 3 personajes por jugador en 1v1; 4 por equipo en 2v2 (2 primeros = A1/B1, 2 últimos = A2/B2)
+  const DEF = { A: ['captain', 'rino', 'eagle', 'baraquiel'], B: ['powder', 'lowtea', 'nocturne', 'showmaker'] };
+  function buildTeams() {
+    const duo = $('#mode').value === '2v2', n = duo ? 4 : 3;
+    for (const T of ['A', 'B']) {
+      const box = $('#team' + T), prev = [...box.querySelectorAll('select')].map(s => s.value);
+      box.innerHTML = '';
+      for (let i = 0; i < n; i++) box.append(charSelect(prev[i] || DEF[T][i]));
+    }
+    $('#teamALabel').textContent = t(duo ? 'u.teamA' : 'u.pA');
+    $('#teamBLabel').textContent = t(duo ? 'u.teamB' : 'u.pB');
+    $('#fixed2v2Note').classList.toggle('hidden', !duo);
+  }
+  buildTeams();
+  $('#mode').onchange = buildTeams;
   $('#draft').onchange = () => $('#fixedTeams').classList.toggle('hidden', $('#draft').value !== 'fixed');
 
   let stopFlag = false, lastText = '';
@@ -34,21 +47,27 @@
   // ---------- simulación ----------
   $('#run').onclick = async () => {
     const n = Math.max(1, +$('#nGames').value | 0), seed0 = +$('#seed').value | 0, mapSel = $('#map').value;
+    const mode = $('#mode').value, duo = mode === '2v2';
     let rosters = null;
     if ($('#draft').value === 'fixed') {
       const a = [...$('#teamA').querySelectorAll('select')].map(s => s.value);
       const b = [...$('#teamB').querySelectorAll('select')].map(s => s.value);
-      if (new Set([...a, ...b]).size !== 6) { alert(t('s.unique')); return; }
+      if (new Set([...a, ...b]).size !== a.length + b.length) { alert(t('s.unique')); return; }
       rosters = [a, b];
     }
     $('#run').disabled = true; $('#stop').disabled = false; $('#copy').disabled = true;
     stopFlag = false;
     const A = newAgg();
+    A.duo = duo;
     const t0 = performance.now();
     for (let i = 0; i < n && !stopFlag; i++) {
       const map = mapSel === 'all' ? MAPS[i % MAPS.length] : MAPS[+mapSel];
-      const bots = [new Bot({ roster: rosters && rosters[0] }), new Bot({ roster: rosters && rosters[1] })];
-      const g = new Game({ config: CFG, map, controllers: bots, seed: seed0 * 100003 + i });
+      // 2v2: jugadores A1, B1, A2, B2; cada bot prefiere sus 2 personajes del equipo fijo
+      const R = (T, s) => rosters && (duo ? rosters[T].slice(s * 2, s * 2 + 2) : rosters[T]);
+      const bots = duo
+        ? [R(0, 0), R(1, 0), R(0, 1), R(1, 1)].map(r => new Bot({ roster: r }))
+        : [new Bot({ roster: R(0) }), new Bot({ roster: R(1) })];
+      const g = new Game({ config: CFG, map, controllers: bots, seed: seed0 * 100003 + i, mode });
       g.quiet = true;
       try { await g.run(); addGame(A, g); }
       catch (e) { A.errors.push(t('s.gameErr', { i: i + 1, m: e.message })); console.error(e); }
@@ -75,18 +94,18 @@
   function addGame(A, g) {
     const w = g.winner;
     A.games++; A.rounds += g.round;
-    if (w < 0) A.draws++; else { A.wins[w]++; if (w === g.firstPid) A.firstWins++; }
+    if (w < 0) A.draws++; else { A.wins[w]++; if (w === g.firstTeam) A.firstWins++; }
     const m = A.byMap[g.map.name] || (A.byMap[g.map.name] = { games: 0, draws: 0, rounds: 0, firstWins: 0 });
-    m.games++; m.rounds += g.round; if (w < 0) m.draws++; else if (w === g.firstPid) m.firstWins++;
+    m.games++; m.rounds += g.round; if (w < 0) m.draws++; else if (w === g.firstTeam) m.firstWins++;
     g.players.forEach(p => {
       for (const k of p.roster) {
         const c = A.byChar[k], s = g.stats.byChar[k] || {};
         c.games++;
-        if (w === p.id) c.wins++; else if (w < 0) c.draws++;
+        if (w === p.team) c.wins++; else if (w < 0) c.draws++;
         c.dmg += s.dmg || 0; c.kills += s.kills || 0; c.deaths += s.deaths || 0; c.turns += s.turns || 0; c.dmgTaken += s.dmgTaken || 0;
       }
     });
-    for (const a of g.players[0].roster) for (const b of g.players[1].roster) {
+    for (const a of g.teams[0].roster) for (const b of g.teams[1].roster) {
       A.matrix[a][b].g++; A.matrix[b][a].g++;
       if (w === 0) A.matrix[a][b].w++; else if (w === 1) A.matrix[b][a].w++;
     }
@@ -109,13 +128,13 @@
     const txt = [];
     R.append(el(`<div class="panel"><h3>${t('s.summary')}</h3><div class="kpis">
       <div class="kpi"><b>${A.games}</b><span>${t('s.kGames')}</span></div>
-      <div class="kpi"><b>${f1(pct(A.wins[0], G))}%</b><span>${t('s.kWinA')}${fixed ? ' (' + rosters[0].map(cname).join(', ') + ')' : ''}</span></div>
-      <div class="kpi"><b>${f1(pct(A.wins[1], G))}%</b><span>${t('s.kWinB')}${fixed ? ' (' + rosters[1].map(cname).join(', ') + ')' : ''}</span></div>
+      <div class="kpi"><b>${f1(pct(A.wins[0], G))}%</b><span>${t(A.duo ? 's.kWinTA' : 's.kWinA')}${fixed ? ' (' + rosters[0].map(cname).join(', ') + ')' : ''}</span></div>
+      <div class="kpi"><b>${f1(pct(A.wins[1], G))}%</b><span>${t(A.duo ? 's.kWinTB' : 's.kWinB')}${fixed ? ' (' + rosters[1].map(cname).join(', ') + ')' : ''}</span></div>
       <div class="kpi"><b>${f1(pct(A.draws, G))}%</b><span>${t('s.kDraws', { n: CFG.MAX_ROUNDS })}</span></div>
       <div class="kpi"><b>${f1(pct(A.firstWins, decided))}%</b><span>${t('s.kFirst')}</span></div>
       <div class="kpi"><b>${f1(A.rounds / G)}</b><span>${t('s.kRounds')}</span></div>
     </div>${A.errors.length ? `<p class="lo">${t('s.errors', { n: A.errors.length, list: A.errors.slice(0, 3).join(' · ') })}</p>` : ''}</div>`));
-    txt.push(`${t('s.kGames')}\t${A.games}`, `${t('s.kWinA')} %\t${f1(pct(A.wins[0], G))}`, `${t('s.kWinB')} %\t${f1(pct(A.wins[1], G))}`,
+    txt.push(`${t('u.mode')}\t${A.duo ? '2v2' : '1v1'}`, `${t('s.kGames')}\t${A.games}`, `${t(A.duo ? 's.kWinTA' : 's.kWinA')} %\t${f1(pct(A.wins[0], G))}`, `${t(A.duo ? 's.kWinTB' : 's.kWinB')} %\t${f1(pct(A.wins[1], G))}`,
       `${t('s.kDraws', { n: CFG.MAX_ROUNDS })} %\t${f1(pct(A.draws, G))}`, `${t('s.kFirst')} %\t${f1(pct(A.firstWins, decided))}`, `${t('s.kRounds')}\t${f1(A.rounds / G)}`, '');
 
     // personajes

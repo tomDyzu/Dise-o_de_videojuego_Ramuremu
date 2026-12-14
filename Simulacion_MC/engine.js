@@ -1,11 +1,14 @@
 // ============================================================
-//  MODERN COLISEUM — MOTOR DE REGLAS (1 vs 1)
+//  MODERN COLISEUM — MOTOR DE REGLAS (1 vs 1 y 2 vs 2)
 //  No depende de la interfaz: lo usan tanto el modo hotseat
 //  como el simulador automático.
 //
 //  Un "controlador" por jugador decide por él:
 //    controller.decide(game, pid, kind, data) -> Promise<respuesta>
 //    controller.playTurn(game, pid)           -> Promise (acaba cuando acaba el turno)
+//
+//  Jugadores: 1v1 -> 0 = A, 1 = B.  2v2 -> 0 = A1, 1 = B1, 2 = A2, 3 = B2.
+//  Equipo de un jugador = id % 2 (0 = A, 1 = B). game.winner es un EQUIPO.
 // ============================================================
 (function (global) {
   'use strict';
@@ -87,10 +90,14 @@
   }
 
   class Game {
-    constructor({ config, map, controllers, names, seed }) {
+    // mode: '1v1' (2 controladores) o '2v2' (4 controladores: A1, B1, A2, B2)
+    constructor({ config, map, controllers, names, seed, mode }) {
       this.cfg = config;
       this.map = parseMap(map);
       this.controllers = controllers;
+      this.mode = mode || (controllers.length === 4 ? '2v2' : '1v1');
+      this.duo = this.mode === '2v2';
+      const N = this.duo ? 4 : 2;
       this.rng = seed == null ? Math.random : mulberry32(seed);
       this.uidc = 1;
       this.logLines = [];
@@ -98,20 +105,25 @@
       this.onLog = null;
       this.round = 0;
       this.drops = [];
-      this.winner = null;      // pid ganador, -1 = empate
+      this.winner = null;      // equipo ganador (0 = A, 1 = B), -1 = empate
       this.turn = null;
       this.roundOrder = [];
       this.busy = false;
       this._turnResolve = null;
-      this.players = [0, 1].map(i => ({
-        id: i, name: (names && names[i]) || T(i ? 'u.pB' : 'u.pA'),
-        roster: [], chars: {}, active: null, hand: [],
+      this.players = Array.from({ length: N }, (_, i) => ({
+        id: i, team: i % 2, tag: (i % 2 ? 'B' : 'A') + (this.duo ? Math.floor(i / 2) + 1 : ''),
+        name: (names && names[i]) || null,
+        roster: [], chars: {}, active: null, hand: [], out: false,
         dice: [1, 1], kept: [false, false], keptFromLast: [false, false], order: i + 1,
       }));
+      for (const p of this.players) if (!p.name) p.name = this.duo ? T('u.player', { x: p.tag }) : T(p.team ? 'u.pB' : 'u.pA');
+      this.teams = [0, 1].map(t => ({ id: t, pids: this.players.filter(p => p.team === t).map(p => p.id), roster: [] }));
       this.decks = { obj: [], eq: [] };
-      this.stats = { dmgDealt: [0, 0], kills: [0, 0], shots: [0, 0], hits: [0, 0], drops: [0, 0], heals: [0, 0], byChar: {}, byWeapon: {} };
+      const zeros = () => Array(N).fill(0);
+      this.stats = { dmgDealt: zeros(), kills: zeros(), shots: zeros(), hits: zeros(), drops: zeros(), heals: zeros(), byChar: {}, byWeapon: {} };
       this.quiet = false;      // true = no guardar registro (simulaciones)
       this.firstPid = null;
+      this.firstTeam = null;
     }
     charStat(key) { return this.stats.byChar[key] || (this.stats.byChar[key] = { dmg: 0, kills: 0, deaths: 0, turns: 0, dmgTaken: 0 }); }
     weaponStat(kind) { return this.stats.byWeapon[kind] || (this.stats.byWeapon[kind] = { uses: 0, shots: 0, hits: 0, dmg: 0, kills: 0 }); }
@@ -124,11 +136,19 @@
     dropAt(x, y) { return this.drops.some(d => d.x === x && d.y === y); }
     allOnBoard() { const r = []; for (const p of this.players) { const c = this.activeChar(p.id); if (c && c.onBoard) r.push(c); } return r; }
     charAt(x, y) { return this.allOnBoard().find(c => c.x === x && c.y === y) || null; }
-    activeChar(pid) { const p = this.players[pid]; return p.active ? p.chars[p.active] : null; }
+    activeChar(pid) { const p = this.players[pid]; return p && p.active ? p.chars[p.active] : null; }
     cur() { return this.turn ? this.activeChar(this.turn.pid) : null; }
     orderedPids() { return this.players.slice().sort((a, b) => a.order - b.order).map(p => p.id); }
     coord(x, y) { return coord(x, y); }
     charCfg(key) { return this.cfg.CHARACTERS[key]; }
+    // equipos
+    teamOf(pid) { return this.players[pid].team; }
+    teamName(t) { return this.duo ? T(t ? 'u.teamB' : 'u.teamA') : this.players[this.teams[t].pids[0]].name; }
+    allyPid(pid) { return this.duo ? (pid + 2) % 4 : null; }
+    enemyPids(pid) { const t = this.teamOf(pid); return this.players.filter(p => p.team !== t).map(p => p.id); }
+    enemyChars(pid) { return this.enemyPids(pid).map(e => this.activeChar(e)).filter(c => c && c.onBoard); }
+    allyChar(pid) { const a = this.allyPid(pid); const c = a == null ? null : this.activeChar(a); return c && c.onBoard ? c : null; }
+    sameTeam(a, b) { return this.teamOf(a.owner) === this.teamOf(b.owner); }
 
     log(text) {
       if (this.quiet) return;
@@ -202,8 +222,12 @@
         key, owner: pid, name: charName(key, this.cfg), hp: cc.hp, maxHp: cc.hp, x: -1, y: -1,
         onBoard: false, dead: false, deployed: false,
         equip: { weapon: null, vest: null, backpack: null },
-        gladiadorUsed: false, gladiadorActive: false, gladiadorTurnStarted: false, firstWeapon: null,
+        gladiadorUsed: false, gladiadorActive: false, gladiadorTurnStarted: false, firstWeapon: null, sorpresaUsed: false,
       };
+    }
+    giveChar(pid, key) {
+      this.players[pid].roster.push(key);
+      this.players[pid].chars[key] = this.newChar(key, pid);
     }
 
     // ---------------- bucle principal ----------------
@@ -232,32 +256,52 @@
       this.makeDecks();
       let r0, r1;
       do { r0 = this.d6(); r1 = this.d6(); } while (r0 === r1);
-      const f = r0 > r1 ? 0 : 1, s = 1 - f;
+      const f = r0 > r1 ? 0 : 1, s = 1 - f;     // equipos
       this.log(T('l.map', { map: this.map.name }));
-      this.log(T('l.initRoll', { p0: this.players[0].name, r0, p1: this.players[1].name, r1, f: this.players[f].name }));
+      this.log(T('l.initRoll', { p0: this.teamName(0), r0, p1: this.teamName(1), r1, f: this.teamName(f) }));
       this.emit();
+      // Draft: 1v1 A,B,B,A,A,B · 2v2 A,B,B,A,A,B,B,A (el equipo elige en conjunto;
+      // en 2v2 cada elección se la pregunta por turnos a un jugador del equipo)
+      const seq = this.duo ? [f, s, s, f, f, s, s, f] : [f, s, s, f, f, s];
       const taken = new Set();
-      for (const pid of [f, s, s, f, f, s]) {
+      for (const team of seq) {
+        const T_ = this.teams[team];
+        const pid = T_.pids[T_.roster.length % T_.pids.length];
         const available = Object.keys(C.CHARACTERS).filter(k => !taken.has(k));
-        let key = await this.decide(pid, 'draftPick', { available });
+        let key = await this.decide(pid, 'draftPick', { available, team });
         if (!available.includes(key)) key = available[0];
         taken.add(key);
-        this.players[pid].roster.push(key);
-        this.players[pid].chars[key] = this.newChar(key, pid);
-        this.log(T('l.pick', { p: this.players[pid].name, c: charName(key, C) }));
+        T_.roster.push(key);
+        if (!this.duo) this.giveChar(pid, key);
+        this.log(T('l.pick', { p: this.teamName(team), c: charName(key, C) }));
         this.emit();
       }
-      const goFirst = await this.decide(s, 'goFirst', {});
+      // 2v2: cada equipo reparte sus 4 personajes (2 por jugador)
+      if (this.duo) {
+        for (const T_ of this.teams) {
+          const [p1, p2] = T_.pids;
+          let mine = await this.decide(p1, 'assignChars', { options: T_.roster.slice(), mate: p2 });
+          mine = [...new Set((mine || []).filter(k => T_.roster.includes(k)))].slice(0, 2);
+          for (const k of T_.roster) if (mine.length < 2 && !mine.includes(k)) mine.push(k);
+          for (const k of T_.roster) this.giveChar(mine.includes(k) ? p1 : p2, k);
+          for (const pid of T_.pids) this.log(T('l.assign', { p: this.players[pid].name, c: this.players[pid].roster.map(k => charName(k, C)).join(', ') }));
+        }
+      }
+      const goFirst = await this.decide(this.teams[s].pids[0], 'goFirst', {});
       const first = goFirst ? s : f;
-      this.players[first].order = 1; this.players[1 - first].order = 2;
-      this.firstPid = first;
-      this.log(T('l.goesFirst', { p: this.players[first].name }));
+      this.firstTeam = first;
+      this.firstPid = this.teams[first].pids[0];
+      // orden alterno: 1v1 X, Y · 2v2 X1, Y1, X2, Y2
+      const order = [];
+      for (let i = 0; i < this.teams[0].pids.length; i++) order.push(this.teams[first].pids[i], this.teams[1 - first].pids[i]);
+      order.forEach((pid, i) => { this.players[pid].order = i + 1; });
+      this.log(T('l.goesFirst', { p: this.teamName(first) }));
       const firsts = [];
-      for (const pid of [0, 1]) {
-        const roster = this.players[pid].roster;
-        let k = await this.decide(pid, 'firstChar', { options: roster.slice() });
+      for (const p of this.players) {
+        const roster = p.roster;
+        let k = await this.decide(p.id, 'firstChar', { options: roster.slice() });
         if (!roster.includes(k)) k = roster[0];
-        firsts[pid] = k;
+        firsts[p.id] = k;
       }
       for (const pid of this.orderedPids()) await this.deploy(pid, firsts[pid]);
       for (const p of this.players) { this.draw(p.id, 'eq', C.INITIAL_DRAW.eq); this.draw(p.id, 'obj', C.INITIAL_DRAW.obj); }
@@ -287,7 +331,7 @@
       const p = this.players[pid], ch = this.activeChar(pid);
       this.turn = {
         pid, ended: false, mode: null, base: 0, used: 0, diceUsed: [false, false],
-        dominio: false, recarga: false, manoOculta: false, hbSuccess: false,
+        dominio: false, recarga: false, manoOculta: false, hbSuccess: false, passCard: false, expMadura: false,
       };
       if (ch.gladiadorActive) ch.gladiadorTurnStarted = true;
       this.charStat(ch.key).turns++;
@@ -447,12 +491,13 @@
     }
 
     // ---------------- combate ----------------
-    shootInfo(pid) {
-      if (pid == null) pid = this.turn ? this.turn.pid : 0;
-      const ch = this.activeChar(pid), tgt = this.activeChar(1 - pid);
-      if (!ch || !tgt || !tgt.onBoard) return fail('e.noTarget');
+    // Comprueba si `pid` puede disparar a `tgt` (un personaje rival en el tablero)
+    shootCheck(pid, tgt) {
+      const ch = this.activeChar(pid);
+      if (!ch) return fail('e.noTarget');
       const wc = ch.equip.weapon;
       if (!wc) return fail('e.noWeapon');
+      if (!tgt || !tgt.onBoard) return fail('e.noTarget');
       const w = this.cfg.WEAPONS[wc.kind], wn = wName(wc.kind, this.cfg), dist = cheb(ch, tgt);
       if (dist > w.range) return fail('e.outRange');
       if (w.minRange && dist < w.minRange) return fail('e.tooClose', { w: wn });
@@ -461,11 +506,31 @@
       if (w.ammo) max = Math.min(max, this.countAmmo(pid, w.ammo));
       if (ch.key === 'showmaker') max = Math.min(max, 1);
       if (max < 1) return fail('e.noAmmo' + w.ammo);
-      return { ok: true, maxShots: max, dist, target: tgt, weapon: w, wname: wn };
+      return { ok: true, maxShots: max, dist, target: tgt, tpid: tgt.owner, weapon: w, wname: wn };
     }
-    shoot(n) {
+    // Todos los objetivos a los que se puede disparar ahora
+    shootOptions(pid) {
+      if (pid == null) pid = this.turn ? this.turn.pid : 0;
+      return this.enemyChars(pid).map(e => this.shootCheck(pid, e)).filter(r => r.ok);
+    }
+    // Info de disparo: a `tpid` si se indica; si no, al primer objetivo válido (o el motivo por el que no se puede)
+    shootInfo(pid, tpid) {
+      if (pid == null) pid = this.turn ? this.turn.pid : 0;
+      const ch = this.activeChar(pid);
+      if (ch && !ch.equip.weapon) return fail('e.noWeapon');
+      if (tpid != null) {
+        if (this.teamOf(tpid) === this.teamOf(pid)) return fail('e.noTarget');
+        return this.shootCheck(pid, this.activeChar(tpid));
+      }
+      const enemies = this.enemyChars(pid);
+      if (!enemies.length) return fail('e.noTarget');
+      let first = null;
+      for (const e of enemies) { const r = this.shootCheck(pid, e); if (r.ok) return r; first = first || r; }
+      return first;
+    }
+    shoot(n, tpid) {
       return this.act(async () => {
-        const pid = this.turn.pid, info = this.shootInfo(pid);
+        const pid = this.turn.pid, info = this.shootInfo(pid, tpid);
         if (!info.ok) return info;
         n = Math.max(1, Math.min((n | 0) || info.maxShots, info.maxShots));
         const ch = this.cur(), w = info.weapon, tgt = info.target, wkind = ch.equip.weapon.kind;
@@ -516,6 +581,7 @@
       }
       return res;
     }
+    // Afecta a todos los personajes del área (también al compañero: fuego amigo)
     grenadeVictims(x, y, thrower) {
       const G = this.cfg.GRENADE;
       return this.allOnBoard().filter(c => cheb(c, { x, y }) <= G.radius && this.losClear(x, y, c.x, c.y, 0) && (G.selfDamage || c !== thrower));
@@ -539,6 +605,13 @@
         }
         if (ch.key !== 'powder') this.turn.ended = true;
       });
+    }
+
+    // Curación recibida desde fuera (Orar, Gentileza). Devuelve lo curado.
+    healChar(tgt, amount) {
+      if (tgt.gladiadorActive) { this.reviveGladiador(tgt, 'l.gladReviveHeal'); return 0; }
+      const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + amount);
+      return tgt.hp - before;
     }
 
     // Daño: impactos → atacante → chaleco → defensor → esquiva
@@ -571,6 +644,12 @@
         if (CH.lowtea.dodgeOn.includes(r)) {
           const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + CH.lowtea.dodgeHeal);
           this.log(T('l.dodge', { t: tgt.name, r, h: tgt.hp - before, parts: parts.join(' ') }));
+          // Gentileza (dúo): el aliado también se cura
+          const ally = this.duo ? this.allyChar(tgt.owner) : null;
+          if (ally && !ally.dead && ally.key !== 'rino') {
+            const h = this.healChar(ally, CH.lowtea.dodgeHeal);
+            if (!ally.gladiadorActive) this.log(T('l.gentileza', { a: ally.name, h }));
+          }
           return 0;
         }
         parts.push(T('p.dodgeFail', { r }));
@@ -585,14 +664,15 @@
       if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'nocturne') await this.disfraz(tgt);
       return d;
     }
+    // Las estadísticas solo cuentan el daño a rivales (no el fuego amigo)
     recordDamage(src, tgt, amount, weapon) {
-      if (!src || src.owner === tgt.owner || amount <= 0) return;
+      if (!src || this.sameTeam(src, tgt) || amount <= 0) return;
       this.stats.dmgDealt[src.owner] += amount;
       this.charStat(src.key).dmg += amount;
       this.charStat(tgt.key).dmgTaken += amount;
       if (weapon) this.weaponStat(weapon).dmg += amount;
     }
-    async directDamage(src, tgt, n, why) {
+    async directDamage(src, tgt, n) {
       const before = tgt.hp;
       tgt.hp = Math.max(0, tgt.hp - n);
       this.recordDamage(src, tgt, before - tgt.hp, 'bendicion');
@@ -602,7 +682,7 @@
     }
     async afterHpLoss(tgt, src, before) {
       if (tgt.hp > 0 || before <= 0) return;
-      if (src && src.gladiadorActive && src.owner !== tgt.owner) this.reviveGladiador(src, 'l.gladReviveKill');
+      if (src && src.gladiadorActive && !this.sameTeam(src, tgt)) this.reviveGladiador(src, 'l.gladReviveKill');
       await this.handleZero(tgt, src);
     }
     async disfraz(ch) {
@@ -645,31 +725,41 @@
       owner.active = null;
       this.log(T('l.killed', { c: tgt.name, p: owner.name }));
       this.charStat(tgt.key).deaths++;
-      if (src && src.owner !== tgt.owner) {
+      const enemyKill = src && !this.sameTeam(src, tgt);
+      if (enemyKill) {
         this.stats.kills[src.owner]++;
         this.charStat(src.key).kills++;
         if (this._lastWeapon) this.weaponStat(this._lastWeapon).kills++;
       }
       if (src && !src.dead && src !== tgt) {
-        if (src.key === 'captain' && src.owner !== tgt.owner) {
+        if (src.key === 'captain' && enemyKill) {
           const hd = this.charCfg('captain').heroDraw;
           src.hp = src.maxHp;
           this.draw(src.owner, 'eq', hd.eq); this.draw(src.owner, 'obj', hd.obj);
           this.log(T('l.hero', { c: src.name, e: hd.eq, o: hd.obj }));
         }
+        // Coleccionista: también al matar a un aliado
         if (src.key === 'powder') {
           const n = this.draw(src.owner, 'obj', this.charCfg('powder').killDrawObj);
           this.log(T('l.collectorKill', { c: src.name, n }));
         }
       }
-      const alive = owner.roster.filter(k => !owner.chars[k].dead);
-      if (!alive.length) {
-        this.winner = 1 - tgt.owner;
-        this.log(T('l.win', { p: this.players[this.winner].name }));
+      const team = owner.team;
+      const teamAlive = this.teams[team].pids.some(pid => { const p = this.players[pid]; return p.roster.some(k => !p.chars[k].dead); });
+      if (!teamAlive) {
+        this.winner = 1 - team;
+        this.log(T('l.win', { p: this.teamName(this.winner) }));
         return;
       }
       if (this.turn && this.turn.pid === tgt.owner) this.turn.ended = true;
-      await this.deployNext(tgt.owner);
+      const left = owner.roster.filter(k => !owner.chars[k].dead && !owner.chars[k].deployed);
+      if (left.length) await this.deployNext(tgt.owner);
+      else {
+        // 2v2: el jugador se queda sin personajes; su mano vuelve a los mazos
+        owner.out = true;
+        for (const c of owner.hand.splice(0)) this.discardCard(c);
+        this.log(T('l.playerOut', { p: owner.name }));
+      }
     }
     async deployNext(pid) {
       const p = this.players[pid];
@@ -679,7 +769,7 @@
       await this.deploy(pid, key);
     }
     freeSpawns(pid) {
-      return this.map.spawns[pid].filter(s => !this.charAt(s.x, s.y) && !this.dropAt(s.x, s.y));
+      return this.map.spawns[this.teamOf(pid)].filter(s => !this.charAt(s.x, s.y) && !this.dropAt(s.x, s.y));
     }
     async deploy(pid, key) {
       const p = this.players[pid], ch = p.chars[key];
@@ -687,7 +777,7 @@
       if (!cells.length) {
         const all = [];
         for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (this.tile(x, y) === '.' && !this.charAt(x, y) && !this.dropAt(x, y)) all.push({ x, y });
-        const dist = c => Math.min(...this.map.spawns[pid].map(s => manh(s, c)));
+        const dist = c => Math.min(...this.map.spawns[p.team].map(s => manh(s, c)));
         all.sort((a, b) => dist(a) - dist(b));
         cells = [all[0]];
       }
@@ -704,25 +794,37 @@
     }
 
     // ---------------- cartas ----------------
-    heal(uid) {
+    // targetPid: en 2v2, Baraquiel puede curar a su aliado (Orar)
+    heal(uid, targetPid) {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), CH = this.cfg.CHARACTERS;
         const card = this.players[pid].hand.find(c => c.uid === uid);
         if (!card || CARD_INFO[card.kind].cat !== 'heal') return fail('e.notHeal');
-        if (ch.key === 'rino') return fail('e.rinoHeal');
-        if (ch.key === 'heartbeat') return fail('e.hbHeal');
+        let tgt = ch;
+        if (targetPid != null && targetPid !== pid) {
+          if (!this.duo) return fail('e.only2v2');
+          if (ch.key !== 'baraquiel') return fail('e.orar');
+          if (targetPid !== this.allyPid(pid)) return fail('e.noAlly');
+          tgt = this.allyChar(pid);
+          if (!tgt) return fail('e.noAlly');
+          if (tgt.key === 'rino') return fail('e.rinoHeal');
+        } else {
+          if (ch.key === 'rino') return fail('e.rinoHeal');
+          if (ch.key === 'heartbeat') return fail('e.hbHeal');
+        }
         this.discardCard(this.takeFromHand(pid, uid));
         const amount = this.cfg.HEAL[card.kind] + (ch.key === 'baraquiel' ? CH.baraquiel.healBonus : 0);
         this.stats.heals[pid]++;
-        if (ch.gladiadorActive) this.reviveGladiador(ch, 'l.gladReviveHeal');
+        if (tgt.gladiadorActive) this.reviveGladiador(tgt, 'l.gladReviveHeal');
         else {
-          const before = ch.hp; ch.hp = Math.min(ch.maxHp, ch.hp + amount);
-          this.log(T('l.heal', { c: ch.name, card: this.cardLabel(card), b: before, a: ch.hp }));
+          const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + amount);
+          if (tgt === ch) this.log(T('l.heal', { c: ch.name, card: this.cardLabel(card), b: before, a: ch.hp }));
+          else this.log(T('l.healAlly', { c: ch.name, card: this.cardLabel(card), t: tgt.name, b: before, a: tgt.hp }));
         }
         if (ch.key === 'baraquiel') {
-          for (const e of this.allOnBoard().filter(c => c.owner !== pid)) {
+          for (const e of this.enemyChars(pid)) {
             if (this.winner != null) break;
-            await this.directDamage(ch, e, CH.baraquiel.healAura, 'Bendición');
+            if (e.onBoard && !e.dead) await this.directDamage(ch, e, CH.baraquiel.healAura);
           }
         }
       });
@@ -793,6 +895,73 @@
         const n = this.draw(pid, 'obj', cards.length);
         this.turn.recarga = true;
         this.log(T('l.recarga', { n: cards.length, m: n }));
+      });
+    }
+
+    // ---------------- 2v2: compañero ----------------
+    // Pasar 1 carta por turno al compañero dentro de tu 3×3 (no acaba el turno)
+    canPassCard(pid) {
+      if (pid == null) pid = this.turn ? this.turn.pid : 0;
+      if (!this.duo) return fail('e.only2v2');
+      if (this.turn && this.turn.passCard) return fail('e.passUsed');
+      const me = this.activeChar(pid), ally = this.allyChar(pid);
+      if (!ally || !me) return fail('e.noAlly');
+      if (cheb(me, ally) > 1) return fail('e.allyFar');
+      return { ok: true, ally };
+    }
+    passCard(uid) {
+      return this.act(async () => {
+        const pid = this.turn.pid, ch = this.cur(), can = this.canPassCard(pid);
+        if (!can.ok) return can;
+        const card = this.takeFromHand(pid, uid);
+        if (!card) return fail('e.noCard');
+        this.players[can.ally.owner].hand.push(card);
+        this.turn.passCard = true;
+        this.log(T('l.passCard', { c: ch.name, a: can.ally.name }));
+      });
+    }
+    // Eagle — Experiencia madura: 1 vez por turno, envía 1 equipamiento al aliado a cualquier distancia
+    canSendEquip(pid) {
+      if (pid == null) pid = this.turn ? this.turn.pid : 0;
+      const ch = this.activeChar(pid);
+      if (!this.duo) return fail('e.only2v2');
+      if (!ch || ch.key !== 'eagle') return fail('e.onlyEagle');
+      if (this.turn && this.turn.expMadura) return fail('e.expUsed');
+      const ally = this.allyChar(pid);
+      if (!ally) return fail('e.noAlly');
+      return { ok: true, ally };
+    }
+    sendEquip(uid) {
+      return this.act(async () => {
+        const pid = this.turn.pid, ch = this.cur(), can = this.canSendEquip(pid);
+        if (!can.ok) return can;
+        const card = this.players[pid].hand.find(c => c.uid === uid);
+        if (!card) return fail('e.noCard');
+        if (CARD_INFO[card.kind].deck !== 'eq') return fail('e.chooseEq');
+        this.players[can.ally.owner].hand.push(this.takeFromHand(pid, uid));
+        this.turn.expMadura = true;
+        this.log(T('l.expMadura', { c: ch.name, a: can.ally.name }));
+      });
+    }
+    // ShowMaker — ¡¡¡Sorpresa!!!: 1 vez por partida, cambia de posición con el compañero (no acaba el turno)
+    canSorpresa(pid) {
+      if (pid == null) pid = this.turn ? this.turn.pid : 0;
+      const ch = this.activeChar(pid);
+      if (!this.duo) return fail('e.only2v2');
+      if (!ch || ch.key !== 'showmaker') return fail('e.onlySM');
+      if (ch.sorpresaUsed) return fail('e.sorpresaUsed');
+      const ally = this.allyChar(pid);
+      if (!ally) return fail('e.noAlly');
+      return { ok: true, ally };
+    }
+    sorpresa() {
+      return this.act(async () => {
+        const pid = this.turn.pid, ch = this.cur(), can = this.canSorpresa(pid);
+        if (!can.ok) return can;
+        const a = can.ally;
+        [ch.x, ch.y, a.x, a.y] = [a.x, a.y, ch.x, ch.y];
+        ch.sorpresaUsed = true;
+        this.log(T('l.sorpresa', { c: ch.name, a: a.name, cell: coord(ch.x, ch.y) }));
       });
     }
 
