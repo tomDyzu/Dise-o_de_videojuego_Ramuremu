@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modern Coliseum — Componentes</title>
+<link rel="stylesheet" href="estilo.css">
+<style>@page { size: A4 portrait; margin: 0; }</style>
+<!-- Los números salen del simulador: si cambias config.js o maps.js, vuelve a generar el PDF -->
+<script src="../../Simulacion_MC/config.js"></script>
+<script src="../../Simulacion_MC/maps.js"></script>
+</head>
+<body>
+
+<div class="a4">
+  <div class="doc-head"><h1>MODERN COLISEUM · Componentes</h1><span>RAMUREMU</span></div>
+  <h2>Piezas físicas</h2>
+  <table class="t">
+    <tr><th>Pieza</th><th class="num">Cantidad</th><th>Notas</th></tr>
+    <tr><td>Mapas 13 × 13</td><td class="num">3</td><td>Cada uno con un estilo de juego distinto (ver página 4).</td></tr>
+    <tr><td>Fichas de personaje</td><td class="num">4</td><td>Una por jugador.</td></tr>
+    <tr><td>Marcadores de drop</td><td class="num" id="nDrops"></td><td>Como máximo hay <span id="nDrops2"></span> drops a la vez en el tablero.</td></tr>
+    <tr><td>Dados de 6 caras</td><td class="num">10</td><td>Cada jugador mínimo 2. Para iniciativa, disparos y movimiento (Heartbeat necesita 3).</td></tr>
+    <tr><td>Contadores de vida (HP)</td><td class="num">4</td><td>Uno por jugador.</td></tr>
+    <tr><td>Contador de rondas</td><td class="num">1</td><td>Cae un drop cada <span id="dropEvery"></span> rondas.</td></tr>
+  </table>
+
+  <h2>Cartas</h2>
+  <table class="t" id="cards"></table>
+
+  <h2>Objetos</h2>
+  <table class="t" id="objs"></table>
+  <div class="pnum">1</div>
+</div>
+
+<div class="a4">
+  <div class="doc-head"><h1>Equipamiento</h1><span>MODERN COLISEUM</span></div>
+  <h2>Armas</h2>
+  <table class="t" id="weapons"></table>
+  <p class="small">Alcance: cuadrado con tu casilla en el centro; las diagonales cuentan. «Acierto» es el resultado del dado que impacta, uno por disparo. Cada disparo gasta 1 carta de munición del tipo del arma. El modificador de movimiento se suma a tus pasos mientras llevas el arma equipada.</p>
+
+  <h2>Chalecos y mochilas</h2>
+  <table class="t" id="gear"></table>
+  <p class="small">Solo puedes llevar 1 chaleco y 1 mochila. El chaleco resta al daño total del ataque y se gasta si le llega daño (salvo con Rino). La mochila sube el límite de mano (base <span id="hand"></span> cartas).</p>
+
+  <h2>Granada</h2>
+  <table class="t" id="grenade"></table>
+  <div class="pnum">2</div>
+</div>
+
+<div class="a4">
+  <div class="doc-head"><h1>Personajes</h1><span>MODERN COLISEUM</span></div>
+  <p class="small" style="margin-bottom:3mm">Una carta por personaje. Cada personaje solo se puede elegir una vez por partida. Las habilidades marcadas «2 VS 2» solo se usan en ese modo.</p>
+  <div class="chars" id="chars"></div>
+  <div class="pnum">3</div>
+</div>
+
+<div class="a4">
+  <div class="doc-head"><h1>Mapas</h1><span>MODERN COLISEUM</span></div>
+  <p class="small" style="margin-bottom:4mm">Mapas de 13 × 13 casillas: columnas A–M y filas 1–13. Los mismos que usa el simulador.</p>
+  <div class="maps" id="maps"></div>
+  <div class="legend">
+    <span><i style="background:#111"></i>Pared: bloquea paso y línea de tiro</span>
+    <span><i style="background:repeating-linear-gradient(45deg,#fff 0 .7mm,#777 .7mm 1.1mm)"></i>Ventana: bloquea paso, no línea de tiro</span>
+    <span><i style="border-radius:50%;border:.8pt solid #111"></i>Casilla de drop</span>
+    <span><i style="background:#d9d9d9"></i>Inicio del lado A</span>
+    <span><i style="background:#ececec;outline:.8pt solid #111;outline-offset:-1.2pt"></i>Inicio del lado B</span>
+  </div>
+  <div class="pnum">4</div>
+</div>
+
+<script>
+const C = window.MC_CONFIG, W = C.WEAPONS, $ = id => document.getElementById(id);
+const tr = (cells, cls) => '<tr' + (cls ? ` class="${cls}"` : '') + '>' + cells.map(c => typeof c === 'object' ? `<td class="${c.c}">${c.t}</td>` : `<td>${c}</td>`).join('') + '</tr>';
+const num = t => ({ c: 'num', t });
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const sgn = n => n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '—';
+const area = r => r >= 99 ? 'Infinito' : `${2 * r + 1} × ${2 * r + 1}`;
+const O = C.DECK_OBJ, E = C.DECK_EQ;
+
+$('nDrops').textContent = C.MAX_DROPS; $('nDrops2').textContent = C.MAX_DROPS;
+$('dropEvery').textContent = C.DROP_EVERY; $('hand').textContent = C.HAND_LIMIT;
+
+// ---- Tabla de cartas ----
+const nChars = Object.keys(C.CHARACTERS).length;
+const wKeys = Object.keys(W);
+const rows = [
+  ['Objeto — curación', 'Venda / Botiquín', `${O.venda} / ${O.botiquin}`, O.venda + O.botiquin],
+  ['Objeto — munición', 'Ligera (AK-47, MK46) / Pesada (Mossberg 500, AWM)', `${O.ammo_light} / ${O.ammo_heavy}`, O.ammo_light + O.ammo_heavy],
+  ['Objeto — granada', 'Granada', O.granada, O.granada],
+  ['Equipamiento — chalecos', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.vest1} / ${E.vest2} / ${E.vest3}`, E.vest1 + E.vest2 + E.vest3],
+  ['Equipamiento — mochilas', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.backpack1} / ${E.backpack2} / ${E.backpack3}`, E.backpack1 + E.backpack2 + E.backpack3],
+  ['Equipamiento — armas', wKeys.map(k => W[k].name).join(' / '), wKeys.map(k => E[k]).join(' / '), wKeys.reduce((a, k) => a + E[k], 0)],
+  ['Personaje', Object.values(C.CHARACTERS).map(c => c.name).join(', '), '1 de cada', nChars],
+  ['Orden', '1, 2, 3, 4', '1 de cada', 4],
+];
+$('cards').innerHTML = tr(['<b>Tipo</b>', '<b>Carta</b>', num('<b>Copias</b>'), num('<b>Total</b>')], 'sub') +
+  rows.map(r => tr([r[0], r[1], num(r[2]), num(r[3])])).join('') +
+  tr(['Mazo de objetos', '', '', num(sum(O))], 'tot') +
+  tr(['Mazo de equipamiento', '', '', num(sum(E))], 'tot2') +
+  tr(['Total de cartas', '', '', num(sum(O) + sum(E) + nChars + 4)], 'tot2');
+
+// ---- Objetos ----
+$('objs').innerHTML = '<tr><th>Carta</th><th class="num">Copias</th><th>Efecto</th></tr>' + [
+  ['Venda', O.venda, `Cura +${C.HEAL.venda} HP. Solo en tu turno.`],
+  ['Botiquín', O.botiquin, `Cura +${C.HEAL.botiquin} HP. Al llegar a 0 HP, puedes usarlo en ese momento para revivir con ${C.REVIVE_HP} HP.`],
+  ['Munición ligera', O.ammo_light, '1 disparo de AK-47 o MK46.'],
+  ['Munición pesada', O.ammo_heavy, '1 disparo de Mossberg 500 o AWM.'],
+  ['Granada', O.granada, 'Ver página 2.'],
+].map(r => tr([r[0], num(r[1]), r[2]])).join('');
+
+// ---- Armas ----
+$('weapons').innerHTML = '<tr><th>Arma</th><th class="num">Copias</th><th>Munición</th><th>Alcance</th><th class="num">Disparos</th><th>Acierto</th><th class="num">Daño</th><th class="num">Mov.</th><th>Especial</th></tr>' +
+  wKeys.map(k => {
+    const w = W[k], sp = [];
+    let rng = area(w.range);
+    if (w.minRange) sp.push(`No dispara si el rival está dentro de su ${area(w.minRange - 1)}`);
+    if (w.pierce) sp.push(`La línea de tiro atraviesa ${w.pierce} pared`);
+    if (w.ignoreVest) sp.push('Ignora el chaleco');
+    let hit = w.hitOn ? (w.hitOn.length === 1 ? String(w.hitOn[0]) : `${Math.min(...w.hitOn)}–${Math.max(...w.hitOn)}`) : 'Automático';
+    if (w.autoHitWithin) hit += `; automático en ${area(w.autoHitWithin)}`;
+    const ammo = w.ammo === 'light' ? 'Ligera' : w.ammo === 'heavy' ? 'Pesada' : '—';
+    return tr([`<b>${w.name}</b>`, num(E[k]), ammo, rng, num(w.shots), hit, num(w.dmg), num(sgn(w.move || 0)), sp.join('. ') || '—']);
+  }).join('');
+
+// ---- Chalecos y mochilas ----
+$('gear').innerHTML = '<tr><th>Carta</th><th class="num">Copias</th><th>Efecto</th></tr>' +
+  [1, 2, 3].map(l => tr([`Chaleco nivel ${l}`, num(E['vest' + l]), `Resta ${C.VESTS[l]} al daño total del ataque.`])).join('') +
+  [1, 2, 3].map(l => tr([`Mochila nivel ${l}`, num(E['backpack' + l]), `Límite de mano +${C.BACKPACKS[l]} (${C.HAND_LIMIT + C.BACKPACKS[l]} cartas).`])).join('');
+
+// ---- Granada ----
+const G = C.GRENADE;
+$('grenade').innerHTML = '<tr><th>Alcance</th><th>Explosión</th><th class="num">Daño</th><th>Especial</th></tr>' +
+  tr([area(G.range) + ', con línea de tiro hasta la casilla', area(G.radius) + ' alrededor de la casilla', num(G.dmg),
+      [G.ignoreVest ? 'Ignora el chaleco' : '', G.selfDamage ? 'Daña a todos en el área, también a quien la lanza y a su compañero' : '', 'Las paredes cortan la explosión', 'Lanzarla acaba el turno (salvo Powder)'].filter(Boolean).join('. ') + '.']);
+
+// ---- Personajes ----
+const fmt = s => s.replace(/^([^:]+):/, '<b>$1:</b>');
+$('chars').innerHTML = Object.values(C.CHARACTERS).map(c =>
+  `<div class="card"><div class="top"><b>${c.name}</b><span class="hp">${c.hp} HP</span></div>` +
+  c.desc.map(d => `<p>${fmt(d)}</p>`).join('') +
+  (c.duo ? `<p class="duo">${fmt(c.duo.replace(' (dúo)', ''))}</p>` : '') + '</div>').join('');
+
+// ---- Mapas ----
+const COLS = 'ABCDEFGHIJKLM';
+$('maps').innerHTML = window.MC_MAPS.map(m => {
+  let h = '<div></div>' + [...COLS].map(c => `<div class="lab">${c}</div>`).join('');
+  m.rows.forEach((row, y) => {
+    h += `<div class="lab">${y + 1}</div>`;
+    [...row].forEach((ch, x) => {
+      const cls = ({ '#': 'wall', W: 'win', D: 'drop', A: 'spA', B: 'spB' }[ch] || '') + (y === 0 ? ' ft' : '') + (x === 0 ? ' fl' : '');
+      h += `<div class="cell ${cls}">${ch === 'A' || ch === 'B' ? ch : ''}</div>`;
+    });
+  });
+  return `<div class="map"><h3>${m.name}</h3><div class="mgrid">${h}</div></div>`;
+}).join('');
+</script>
+</body>
+</html>
