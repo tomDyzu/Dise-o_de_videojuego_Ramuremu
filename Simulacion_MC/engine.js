@@ -331,7 +331,7 @@
       const p = this.players[pid], ch = this.activeChar(pid);
       this.turn = {
         pid, ended: false, mode: null, base: 0, used: 0, diceUsed: [false, false],
-        dominio: false, recarga: false, manoOculta: false, hbSuccess: false, passCard: false, expMadura: false,
+        dominio: false, recarga: false, manoOculta: false, hbSuccess: false, passCard: false,
       };
       if (ch.gladiadorActive) ch.gladiadorTurnStarted = true;
       this.charStat(ch.key).turns++;
@@ -920,13 +920,14 @@
         this.log(T('l.passCard', { c: ch.name, a: can.ally.name }));
       });
     }
-    // Eagle — Experiencia madura: 1 vez por turno, envía 1 equipamiento al aliado a cualquier distancia
+    // Eagle — Experiencia madura: su pase de carta puede ser un equipamiento a cualquier distancia.
+    // Sigue siendo el único pase del turno (comparte el límite de 1 carta por turno).
     canSendEquip(pid) {
       if (pid == null) pid = this.turn ? this.turn.pid : 0;
       const ch = this.activeChar(pid);
       if (!this.duo) return fail('e.only2v2');
       if (!ch || ch.key !== 'eagle') return fail('e.onlyEagle');
-      if (this.turn && this.turn.expMadura) return fail('e.expUsed');
+      if (this.turn && this.turn.passCard) return fail('e.passUsed');
       const ally = this.allyChar(pid);
       if (!ally) return fail('e.noAlly');
       return { ok: true, ally };
@@ -939,7 +940,7 @@
         if (!card) return fail('e.noCard');
         if (CARD_INFO[card.kind].deck !== 'eq') return fail('e.chooseEq');
         this.players[can.ally.owner].hand.push(this.takeFromHand(pid, uid));
-        this.turn.expMadura = true;
+        this.turn.passCard = true;
         this.log(T('l.expMadura', { c: ch.name, a: can.ally.name }));
       });
     }

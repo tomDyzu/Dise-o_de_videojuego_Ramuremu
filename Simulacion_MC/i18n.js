@@ -80,7 +80,6 @@
       'e.noAlly': 'Tu compañero no está en el tablero',
       'e.allyFar': 'Tu compañero debe estar dentro de tu 3×3',
       'e.passUsed': 'Ya pasaste una carta este turno',
-      'e.expUsed': 'Experiencia madura ya usada este turno',
       'e.sorpresaUsed': '¡¡¡Sorpresa!!! ya usada en esta partida',
       // ---- avisos de acciones no permitidas ----
       'e.wait': 'Espera a que termine la acción anterior',
@@ -214,7 +213,7 @@
       'u.goFirstTeamX': 'Tu equipo eligió en segundo lugar, así que decide el orden de turno.',
       'u.target': 'Objetivo',
       'u.healAlly': 'Curar a {a}', 'u.passCard': 'Pasar', 'u.passTitle': 'Pasar a {a} (1 por turno, no acaba el turno)',
-      'u.sendEq': 'Enviar', 'u.sendTitle': 'Experiencia madura: enviar a {a}',
+      'u.sendEq': 'Enviar', 'u.sendTitle': 'Experiencia madura: pasar a {a} a distancia (cuenta como el pase del turno)',
       'u.sorpresa': '¡¡¡Sorpresa!!!', 'u.sorpresaTitle': 'Cambia tu posición con {a} (1 vez por partida, no acaba el turno)',
       'u.mate': 'Compañero: {p}', 'u.out': 'sin personajes',
       // ---- simulador ----
@@ -315,7 +314,6 @@
       'e.noAlly': '你的队友不在场上',
       'e.allyFar': '你的队友必须在你的 3×3 范围内',
       'e.passUsed': '本回合已传过牌',
-      'e.expUsed': '本回合已使用老练经验',
       'e.sorpresaUsed': '本局已使用过惊喜！！！',
       'e.wait': '请等待上一个动作完成',
       'e.notNow': '现在不能行动',
@@ -447,7 +445,7 @@
       'u.goFirstTeamX': '你的队伍是后选角色的一方，因此由你们决定行动顺序。',
       'u.target': '目标',
       'u.healAlly': '治疗 {a}', 'u.passCard': '传给队友', 'u.passTitle': '传给 {a}（每回合 1 张，不结束回合）',
-      'u.sendEq': '送出', 'u.sendTitle': '老练经验：送给 {a}',
+      'u.sendEq': '送出', 'u.sendTitle': '老练经验：远距离传给 {a}（算作本回合的传牌）',
       'u.sorpresa': '惊喜！！！', 'u.sorpresaTitle': '与 {a} 交换位置（每局 1 次，不结束回合）',
       'u.mate': '队友：{p}', 'u.out': '已无角色',
       's.subtitle': '自动模拟器（机器人）',

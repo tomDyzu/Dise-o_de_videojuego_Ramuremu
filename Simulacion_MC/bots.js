@@ -320,11 +320,8 @@
           if (g.decks.obj.some(c => c.kind === kind)) { await g.dominio(junk.slice(0, cost).map(c => c.uid), kind); await this.pause(g); }
         }
       }
-      // 2v2 — Experiencia madura: enviar al aliado un equipamiento que a mí no me sirve
-      if (g.duo && ch.key === 'eagle' && g.canSendEquip(pid).ok) {
-        const c = this.giftFor(g, pid, c => CARD_INFO[c.kind].deck === 'eq');
-        if (c) { await g.sendEquip(c.uid); await this.pause(g); }
-      }
+      // 2v2 — Eagle pasa antes de Recarga, para no reciclar equipamiento que le sirve al aliado
+      if (g.duo && ch.key === 'eagle') await this.passPhase(g, pid);
       if (ch.key === 'eagle' && !t.recarga) {
         const junk = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq' && this.cardValue(g, pid, c) <= 1);
         if (junk.length) { await g.recarga(junk.map(c => c.uid)); await this.pause(g); }
@@ -335,10 +332,16 @@
         if (ally.hp <= 6 && ch.hp >= 10 && this.threat(g, ally.owner) >= ally.hp * 0.5) { await g.sorpresa(); await this.pause(g); }
       }
     }
+    // 1 carta por turno: al compañero en el 3×3, o (Eagle) un equipamiento a cualquier distancia
     async passPhase(g, pid) {
-      if (!g.duo || !g.turn || g.turn.ended || !g.canPassCard(pid).ok) return;
-      const c = this.giftFor(g, pid);
-      if (c) { await g.passCard(c.uid); await this.pause(g); }
+      if (!g.duo || !g.turn || g.turn.ended) return;
+      if (g.canPassCard(pid).ok) {
+        const c = this.giftFor(g, pid);
+        if (c) { await g.passCard(c.uid); await this.pause(g); }
+      } else if (g.canSendEquip(pid).ok) {
+        const c = this.giftFor(g, pid, c => CARD_INFO[c.kind].deck === 'eq');
+        if (c) { await g.sendEquip(c.uid); await this.pause(g); }
+      }
     }
     planMove(g, pid) {
       const ch = g.cur(), p = g.players[pid], M = g.cfg.MAX_STEPS, mod = g.moveMod(ch);

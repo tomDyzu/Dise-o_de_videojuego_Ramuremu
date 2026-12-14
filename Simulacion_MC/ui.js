@@ -278,7 +278,8 @@
         if (info.cat === 'heal') btns.push(h('button', { onclick: () => doAct(game.heal(c.uid)) }, t('u.heal')));
         if (info.cat === 'heal' && orar) btns.push(h('button', { onclick: () => doAct(game.heal(c.uid, ally.owner)) }, t('u.healAlly', { a: ally.name })));
         if (canPass && canPass.ok) btns.push(h('button', { title: t('u.passTitle', { a: canPass.ally.name }), onclick: () => doAct(game.passCard(c.uid)) }, t('u.passCard')));
-        if (canSend && canSend.ok && info.deck === 'eq') btns.push(h('button', { title: t('u.sendTitle', { a: canSend.ally.name }), onclick: () => doAct(game.sendEquip(c.uid)) }, t('u.sendEq')));
+        // Eagle: si el compañero está lejos, puede pasarle equipamiento igualmente (sigue siendo 1 carta por turno)
+        if (canSend && canSend.ok && info.deck === 'eq' && !(canPass && canPass.ok)) btns.push(h('button', { title: t('u.sendTitle', { a: canSend.ally.name }), onclick: () => doAct(game.sendEquip(c.uid)) }, t('u.sendEq')));
         if (['weapon', 'vest', 'backpack'].includes(info.cat)) {
           const can = game.canEquip(cur, c);
           btns.push(h('button', { disabled: !can.ok, title: can.ok ? '' : can.reason, onclick: () => doAct(game.equip(c.uid)) }, t('u.equip')));

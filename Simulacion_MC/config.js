@@ -126,8 +126,8 @@ window.MC_CONFIG = {
       desc_zh: ['军火库：回合开始时额外抽 1 张装备牌。',
                 '换装：每回合 1 次，弃掉若干装备牌并抽同样数量的道具牌。',
                 '忠诚：只能使用第一次装备的那种武器。'],
-      duo: 'Experiencia madura (dúo): 1 vez por turno, envías una carta de equipamiento a tu aliado, a cualquier distancia.',
-      duo_zh: '老练经验（双人）：每回合 1 次，可将一张装备牌送给队友，不限距离。',
+      duo: 'Experiencia madura (dúo): puedes pasar una carta de equipamiento a tu aliado a cualquier distancia (sigue siendo 1 carta por turno).',
+      duo_zh: '老练经验（双人）：可将一张装备牌传给队友，不限距离（仍然每回合只能传 1 张牌）。',
     },
   },
 };

@@ -57,7 +57,7 @@ Arriba a la derecha de las dos páginas hay un selector **Idioma / 语言**. La 
 - Jugadores **A1, B1, A2, B2** (en ese orden de turno). Las fichas llevan una etiqueta con el jugador; el color es el del equipo.
 - Si hay dos rivales a tiro, aparece un desplegable para elegir **objetivo**.
 - **Pasar:** botón en cada carta cuando tu compañero está en tu 3×3 (1 carta por turno, no acaba el turno).
-- Habilidades de dúo: **Curar a…** (Baraquiel, Orar), **Enviar** en las cartas de equipamiento (Eagle, Experiencia madura), botón **¡¡¡Sorpresa!!!** (ShowMaker). Gentileza (LowTea) es automática.
+- Habilidades de dúo: **Curar a…** (Baraquiel, Orar), **Enviar** en las cartas de equipamiento cuando el compañero está lejos (Eagle, Experiencia madura; cuenta como el pase del turno), botón **¡¡¡Sorpresa!!!** (ShowMaker). Gentileza (LowTea) es automática.
 - Simulador con equipos fijos: 4 personajes por equipo; los 2 primeros son de A1/B1 y los 2 últimos de A2/B2.
 
 ## Interpretaciones de reglas (revisar)
@@ -92,6 +92,7 @@ Reglas del 2 vs 2 (manual, pág. 2, y PDF de personajes):
 - Pasar cartas: compañero dentro de tu 3×3, 1 carta por turno, nunca una equipada, no acaba el turno; si se pasa del límite, descarta al final de **su** turno.
 - Fuego amigo: las granadas dañan al compañero. Gana el equipo que elimina los 4 personajes rivales.
 - Habilidades de dúo (solo 2v2): Orar (Baraquiel), Gentileza (LowTea), ¡¡¡Sorpresa!!! (ShowMaker), Experiencia madura (Eagle).
+- Experiencia madura (Eagle): su pase puede ser un equipamiento a cualquier distancia, pero sigue siendo 1 sola carta por turno en total (confirmado contigo).
 
 Decididas por mí para el 2 vs 2 (dímelo si alguna está mal):
 - Los disparos solo pueden apuntar a rivales; el fuego amigo es solo de granadas.
@@ -100,6 +101,5 @@ Decididas por mí para el 2 vs 2 (dímelo si alguna está mal):
 - Cuando un jugador se queda sin personajes (pero su compañero sigue vivo), se salta sus turnos y su mano vuelve a los mazos.
 - Orar: la curación al aliado también lleva el +2 y la Bendición (−1 HP a todos los rivales). No se puede curar a Rino (Corazón de acero); a Heartbeat sí.
 - Gentileza: el aliado se cura +5 aunque esté lejos (solo si está en el tablero y no es Rino). Si el aliado es Captain con Gladiador activo, cuenta como curarse y revive con 10.
-- Experiencia madura (Eagle) es aparte del pase normal: puede enviar 1 equipamiento y además pasar 1 carta.
 - ¡¡¡Sorpresa!!!: solo con el compañero en el tablero, a cualquier distancia.
 - Las estadísticas de daño y bajas solo cuentan lo hecho a rivales; matar a un aliado (granada) sí da a Powder sus 5 objetos (Coleccionista), pero no activa Héroe de Captain.
