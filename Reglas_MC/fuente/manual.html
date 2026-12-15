@@ -8,8 +8,6 @@
 </head>
 <body>
 
-<!-- ================= HOJA 1 ================= -->
-<div class="sheet">
   <div class="page cover">
     <div class="studio">RAMUREMU</div>
     <h1>MODERN<br>COLISEUM</h1>
@@ -50,10 +48,7 @@
     <div class="box"><b>Victoria 1 vs 1:</b> gana quien elimine los 3 personajes del rival.</div>
     <div class="pnum">2</div>
   </div>
-</div>
 
-<!-- ================= HOJA 2 ================= -->
-<div class="sheet">
   <div class="page">
     <h2>Modo 2 vs 2</h2>
     <p>Dos equipos de 2 jugadores. Se juega igual que el 1 vs 1, con estos cambios:</p>
@@ -121,10 +116,7 @@
     <p class="small">Las habilidades de los personajes y los datos de las armas están en sus cartas. Si una carta contradice el manual, manda la carta.</p>
     <div class="pnum">4</div>
   </div>
-</div>
 
-<!-- ================= HOJA 3 ================= -->
-<div class="sheet">
   <div class="page">
     <h2>Movimiento</h2>
     <ul>
@@ -184,10 +176,7 @@
     </ul>
     <div class="pnum">6</div>
   </div>
-</div>
 
-<!-- ================= HOJA 4 ================= -->
-<div class="sheet">
   <div class="page">
     <h2>Granada</h2>
     <ul>
@@ -244,10 +233,7 @@
     </ul>
     <div class="pnum">8</div>
   </div>
-</div>
 
-<!-- ================= HOJA 5 ================= -->
-<div class="sheet">
   <div class="page">
     <h2>Drop</h2>
     <ul>
@@ -299,9 +285,85 @@
     <p style="text-align:center;font-size:11pt;margin-top:9mm"><b>Fin de la partida.</b> Gana quien elimine a todos los personajes del rival.</p>
     <div class="pnum">RAMUREMU · 10</div>
   </div>
-</div>
 
+  <div class="page">
+    <h2>Referencia rápida</h2>
+    <h3>Armas</h3>
+    <table class="t" id="refWeapons"></table>
+    <h3>Chalecos, mochilas y curación</h3>
+    <table class="t" id="refGear"></table>
+    <h3>Personajes</h3>
+    <table class="t" id="refChars"></table>
+    <div class="pnum">11</div>
+  </div>
+
+  <div class="page cover back">
+    <div class="studio">RAMUREMU</div>
+    <h1 style="font-size:22pt;margin:10mm 0 3mm">MODERN<br>COLISEUM</h1>
+    <div class="sub">Shooter táctico de tablero</div>
+    <p style="margin:12mm 8mm 0;font-size:8.6pt">Elige a tus personajes, equípalos con lo que robes y elimina a todo el equipo rival en mapas de 13 × 13 casillas.</p>
+    <div class="badges" style="margin-top:10mm">
+      <div class="badge"><b>2–4</b><span>JUGADORES</span></div>
+      <div class="badge"><b>+12</b><span>AÑOS</span></div>
+      <div class="badge"><b>[20']</b><span>MINUTOS</span></div>
+    </div>
+  </div>
+
+<script src="../../Simulacion_MC/config.js"></script>
 <script>
+  // Referencia rápida: datos sacados de config.js del simulador
+  (function () {
+    const C = window.MC_CONFIG, W = C.WEAPONS;
+    const area = r => r >= 99 ? '∞' : `${2 * r + 1}×${2 * r + 1}`;
+    const sgn = n => n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '—';
+    const td = (t, c) => `<td${c ? ' class="num"' : ''}>${t}</td>`;
+    document.getElementById('refWeapons').innerHTML =
+      '<tr><th>Arma</th><th>Munición</th><th>Alcance</th><th class="num">Disp.</th><th>Acierto</th><th class="num">Daño</th><th class="num">Mov.</th></tr>' +
+      Object.values(W).map(w => {
+        let hit = w.hitOn ? `${Math.min(...w.hitOn)}–6` : 'auto';
+        if (w.autoHitWithin) hit += ` (auto ${area(w.autoHitWithin)})`;
+        let rng = area(w.range); if (w.minRange) rng += ` (no ${area(w.minRange - 1)})`;
+        return '<tr>' + td('<b>' + w.name + '</b>') + td(w.ammo === 'light' ? 'Ligera' : w.ammo === 'heavy' ? 'Pesada' : '—') + td(rng) + td(w.shots, 1) + td(hit) + td(w.dmg, 1) + td(sgn(w.move || 0), 1) + '</tr>';
+      }).join('') +
+      '<tr>' + td('<b>Granada</b>') + td('—') + td(area(C.GRENADE.range)) + td(1, 1) + td(`auto, área ${area(C.GRENADE.radius)}`) + td(C.GRENADE.dmg, 1) + td('—', 1) + '</tr>';
+    document.getElementById('refGear').innerHTML =
+      '<tr><th></th><th class="num">Nivel 1</th><th class="num">Nivel 2</th><th class="num">Nivel 3</th></tr>' +
+      '<tr>' + td('Chaleco') + [1, 2, 3].map(l => td('−' + C.VESTS[l], 1)).join('') + '</tr>' +
+      '<tr>' + td('Mochila') + [1, 2, 3].map(l => td('+' + C.BACKPACKS[l], 1)).join('') + '</tr>' +
+      '<tr>' + td('Curación') + td('Venda +' + C.HEAL.venda, 1) + td('Botiquín +' + C.HEAL.botiquin, 1) + td('Revivir: ' + C.REVIVE_HP + ' HP', 1) + '</tr>';
+    const ch = Object.values(C.CHARACTERS);
+    const half = Math.ceil(ch.length / 2);
+    let rows = '';
+    for (let i = 0; i < half; i++) {
+      const a = ch[i], b = ch[i + half];
+      rows += '<tr>' + td('<b>' + a.name + '</b>') + td(a.hp + ' HP', 1) + td(b ? '<b>' + b.name + '</b>' : '') + td(b ? b.hp + ' HP' : '', 1) + '</tr>';
+    }
+    document.getElementById('refChars').innerHTML = rows;
+  })();
+
+  // Montaje de hojas: ?modo=imprimir → cuadernillo (A4 doblado por la mitad); si no, páginas seguidas
+  (function () {
+    const pages = [...document.querySelectorAll('body > .page')];
+    const booklet = new URLSearchParams(location.search).get('modo') === 'imprimir';
+    const sheets = [];
+    if (booklet) {
+      document.body.classList.add('print');
+      while (pages.length % 4) { const b = document.createElement('div'); b.className = 'page'; pages.push(b); }
+      const n = pages.length;
+      for (let i = 0; i < n / 4; i++) {
+        sheets.push([pages[n - 1 - 2 * i], pages[2 * i]]);        // cara: última | primera
+        sheets.push([pages[2 * i + 1], pages[n - 2 - 2 * i]]);    // dorso
+      }
+    } else {
+      for (let i = 0; i < pages.length; i += 2) sheets.push([pages[i], pages[i + 1]].filter(Boolean));
+    }
+    for (const pair of sheets) {
+      const s = document.createElement('div'); s.className = 'sheet';
+      for (const p of pair) s.appendChild(p);
+      document.body.insertBefore(s, document.querySelector('script'));
+    }
+  })();
+
   // Diagrama de alcance: 9×9 con 3×3, 5×5 y 7×7 alrededor de «TÚ»
   const g = document.getElementById('rgrid');
   for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {

@@ -16,7 +16,7 @@
   <h2>Piezas físicas</h2>
   <table class="t">
     <tr><th>Pieza</th><th class="num">Cantidad</th><th>Notas</th></tr>
-    <tr><td>Mapas 13 × 13</td><td class="num">3</td><td>Cada uno con un estilo de juego distinto (ver página 4).</td></tr>
+    <tr><td>Mapas 13 × 13</td><td class="num">3</td><td>Cada uno con un estilo de juego distinto (ver página 3).</td></tr>
     <tr><td>Fichas de personaje</td><td class="num">4</td><td>Una por jugador.</td></tr>
     <tr><td>Marcadores de drop</td><td class="num" id="nDrops"></td><td>Como máximo hay <span id="nDrops2"></span> drops a la vez en el tablero.</td></tr>
     <tr><td>Dados de 6 caras</td><td class="num">10</td><td>Cada jugador mínimo 2. Para iniciativa, disparos y movimiento (Heartbeat necesita 3).</td></tr>
@@ -47,16 +47,10 @@
   <div class="pnum">2</div>
 </div>
 
-<div class="a4">
-  <div class="doc-head"><h1>Personajes</h1><span>MODERN COLISEUM</span></div>
-  <p class="small" style="margin-bottom:3mm">Una carta por personaje. Cada personaje solo se puede elegir una vez por partida. Las habilidades marcadas «2 VS 2» solo se usan en ese modo.</p>
-  <div class="chars" id="chars"></div>
-  <div class="pnum">3</div>
-</div>
 
 <div class="a4">
   <div class="doc-head"><h1>Mapas</h1><span>MODERN COLISEUM</span></div>
-  <p class="small" style="margin-bottom:4mm">Mapas de 13 × 13 casillas: columnas A–M y filas 1–13. Los mismos que usa el simulador.</p>
+  <p class="small" style="margin-bottom:4mm">Mapas de 13 × 13 casillas: columnas A–M y filas 1–13. Los mismos que usa el simulador. Las versiones a tamaño real (casillas de 3 × 3 cm) están en la carpeta «Mapas».</p>
   <div class="maps" id="maps"></div>
   <div class="legend">
     <span><i style="background:#111"></i>Pared: bloquea paso y línea de tiro</span>
@@ -65,7 +59,7 @@
     <span><i style="background:#d9d9d9"></i>Inicio del lado A</span>
     <span><i style="background:#ececec;outline:.8pt solid #111;outline-offset:-1.2pt"></i>Inicio del lado B</span>
   </div>
-  <div class="pnum">4</div>
+  <div class="pnum">3</div>
 </div>
 
 <script>
@@ -90,7 +84,7 @@ const rows = [
   ['Equipamiento — chalecos', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.vest1} / ${E.vest2} / ${E.vest3}`, E.vest1 + E.vest2 + E.vest3],
   ['Equipamiento — mochilas', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.backpack1} / ${E.backpack2} / ${E.backpack3}`, E.backpack1 + E.backpack2 + E.backpack3],
   ['Equipamiento — armas', wKeys.map(k => W[k].name).join(' / '), wKeys.map(k => E[k]).join(' / '), wKeys.reduce((a, k) => a + E[k], 0)],
-  ['Personaje', Object.values(C.CHARACTERS).map(c => c.name).join(', '), '1 de cada', nChars],
+  ['Personaje', Object.values(C.CHARACTERS).map(c => c.name).join(', ') + ' (ver el PDF «Personajes»)', '1 de cada', nChars],
   ['Orden', '1, 2, 3, 4', '1 de cada', 4],
 ];
 $('cards').innerHTML = tr(['<b>Tipo</b>', '<b>Carta</b>', num('<b>Copias</b>'), num('<b>Total</b>')], 'sub') +
@@ -132,13 +126,6 @@ const G = C.GRENADE;
 $('grenade').innerHTML = '<tr><th>Alcance</th><th>Explosión</th><th class="num">Daño</th><th>Especial</th></tr>' +
   tr([area(G.range) + ', con línea de tiro hasta la casilla', area(G.radius) + ' alrededor de la casilla', num(G.dmg),
       [G.ignoreVest ? 'Ignora el chaleco' : '', G.selfDamage ? 'Daña a todos en el área, también a quien la lanza y a su compañero' : '', 'Las paredes cortan la explosión', 'Lanzarla acaba el turno (salvo Powder)'].filter(Boolean).join('. ') + '.']);
-
-// ---- Personajes ----
-const fmt = s => s.replace(/^([^:]+):/, '<b>$1:</b>');
-$('chars').innerHTML = Object.values(C.CHARACTERS).map(c =>
-  `<div class="card"><div class="top"><b>${c.name}</b><span class="hp">${c.hp} HP</span></div>` +
-  c.desc.map(d => `<p>${fmt(d)}</p>`).join('') +
-  (c.duo ? `<p class="duo">${fmt(c.duo.replace(' (dúo)', ''))}</p>` : '') + '</div>').join('');
 
 // ---- Mapas ----
 const COLS = 'ABCDEFGHIJKLM';

@@ -9,6 +9,12 @@ body { font-family: "DejaVu Sans", Verdana, sans-serif; color: #111; font-size: 
 .page { width: 148.5mm; height: 210mm; padding: 12mm 13mm 13mm; position: relative; }
 .page + .page { border-left: 1.2pt solid #222; background-clip: padding-box; }
 .page + .page::before { content: none; }
+/* Cuadernillo para imprimir: sin línea central (es el pliegue), solo marcas de doblado arriba y abajo */
+.print .sheet { position: relative; }
+.print .page + .page { border-left: none; }
+.print .sheet::before, .print .sheet::after { content: ""; position: absolute; left: 50%; width: 0; height: 4mm; border-left: .5pt solid #999; }
+.print .sheet::before { top: 0; } .print .sheet::after { bottom: 0; }
+.cover.back { padding-top: 40mm; }
 .pnum { position: absolute; bottom: 7mm; left: 0; right: 0; text-align: center; font-size: 7pt; color: #333; letter-spacing: .08em; }
 
 h2 { font-size: 10.5pt; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1pt solid #222; padding-bottom: 1.4mm; margin: 4.5mm 0 2.2mm; }

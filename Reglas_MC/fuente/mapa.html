@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modern Coliseum — Mapa</title>
+<!-- Escala: 10 px = 1 mm. Casilla = 300 px = 3 cm. Se captura al doble (600 px por casilla ≈ 508 ppp). -->
+<script src="../../Simulacion_MC/maps.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #fff; }
+  body { font-family: "DejaVu Sans", Verdana, sans-serif; color: #222; }
+  .wrap { width: 4040px; height: 4150px; position: relative; }
+  .title { position: absolute; left: 70px; right: 70px; top: 0; height: 110px; display: flex; align-items: center; justify-content: center; }
+  .title h1 { font-size: 78px; letter-spacing: 22px; font-weight: 800; }
+  .title .brand { position: absolute; right: 0; font-size: 22px; letter-spacing: 9px; color: #666; }
+  .title .scale { position: absolute; left: 0; font-size: 22px; letter-spacing: 3px; color: #666; }
+  .lab { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: bold; color: #444; }
+  .board { position: absolute; left: 70px; top: 180px; width: 3900px; height: 3900px; display: grid; grid-template-columns: repeat(13, 300px); grid-template-rows: repeat(13, 300px); outline: 5px solid #222; }
+  /* La cuadrícula de juego se dibuja encima de todo, más marcada que cualquier textura */
+  .c { position: relative; overflow: hidden; }
+  .c > .g { position: absolute; inset: 0; border-right: 5px solid var(--grid); border-bottom: 5px solid var(--grid); z-index: 5; pointer-events: none; }
+  .c.lastx > .g { border-right: 0; } .c.lasty > .g { border-bottom: 0; }
+
+  /* ---------- Temas ---------- */
+  .plaza { --grid: rgba(55, 42, 25, .75); }
+  .plaza .f { background-color: #e7dfca;
+    background-image: radial-gradient(circle at 30% 25%, rgba(255,255,255,.35) 0 60px, transparent 120px),
+                      radial-gradient(circle at 75% 80%, rgba(150,130,95,.18) 0 70px, transparent 130px); }
+  .plaza .w { background-color: #8b857d;
+    background-image: repeating-linear-gradient(0deg, #6f6a63 0 5px, transparent 5px 60px),
+                      repeating-linear-gradient(90deg, transparent 0 96px, rgba(0,0,0,.18) 96px 100px); }
+
+  .metro { --grid: rgba(25, 30, 40, .75); }
+  .metro .f { background-color: #c8cbcf;
+    background-image: radial-gradient(circle, rgba(70,75,85,.16) 2px, transparent 3px),
+                      linear-gradient(160deg, rgba(255,255,255,.22), transparent 55%);
+    background-size: 30px 30px, 100% 100%; }
+  .metro .w { background-color: #4b5262;
+    background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 4px, transparent 4px 60px),
+                      repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 4px, transparent 4px 30px); }
+
+  .foso { --grid: rgba(75, 48, 18, .75); }
+  .foso .f { background-color: #dcc393;
+    background-image: radial-gradient(circle, rgba(120,85,35,.22) 3px, transparent 4px),
+                      radial-gradient(circle, rgba(255,255,255,.25) 2px, transparent 3px);
+    background-size: 37px 41px, 53px 47px; background-position: 0 0, 19px 23px; }
+  .foso .w { background-color: #7b5c3d;
+    background-image: radial-gradient(circle at 30% 35%, rgba(255,255,255,.12) 0 40px, transparent 42px),
+                      radial-gradient(circle at 72% 70%, rgba(0,0,0,.18) 0 55px, transparent 57px),
+                      radial-gradient(circle at 75% 20%, rgba(0,0,0,.12) 0 30px, transparent 32px); }
+
+  /* Ventana: marco + cristal */
+  .v { background: #5f6770; }
+  .v::before { content: ""; position: absolute; inset: 36px 26px; border: 8px solid #3b4249;
+    background: linear-gradient(135deg, #d8eef9 0%, #9cc9e3 48%, #c6e4f4 100%); }
+  .v::after { content: ""; position: absolute; inset: 44px 34px;
+    background: linear-gradient(135deg, transparent 30%, rgba(255,255,255,.7) 30% 34%, transparent 34% 44%, rgba(255,255,255,.5) 44% 46%, transparent 46%),
+                linear-gradient(90deg, transparent calc(50% - 4px), #3b4249 calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 4px)); }
+
+  /* Casilla de drop */
+  .mk { position: absolute; display: flex; align-items: center; justify-content: center; }
+  .drop { inset: 38px; border-radius: 50%; background: repeating-conic-gradient(#f0bd2a 0 15deg, #262626 15deg 30deg); box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+  .drop span { width: 160px; height: 160px; border-radius: 50%; background: #f6f1e2; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; letter-spacing: 3px; }
+
+  /* Inicios */
+  .sp { inset: 34px; border-radius: 26px; border: 12px solid; font-size: 150px; font-weight: 800; color: #fff; }
+  .spA { background: #c8463a; border-color: #8e2a21; }
+  .spB { background: #2f68b0; border-color: #1c4377; }
+  .sp small { position: absolute; bottom: 12px; font-size: 24px; letter-spacing: 6px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script>
+  const idx = +(new URLSearchParams(location.search).get('m') || 0);
+  const m = window.MC_MAPS[idx], theme = ['plaza', 'metro', 'foso'][idx] || 'plaza';
+  const COLS = 'ABCDEFGHIJKLM', CELL = 300, X0 = 70, Y0 = 180;
+  const wrap = document.getElementById('wrap');
+  wrap.className = 'wrap ' + theme;
+  let h = `<div class="title"><span class="scale">CASILLA 3 × 3 CM</span><h1>${m.name.toUpperCase()}</h1><span class="brand">MODERN COLISEUM</span></div>`;
+  // Coordenadas en los 4 lados (pequeñas)
+  for (let i = 0; i < 13; i++) {
+    const p = X0 + i * CELL, q = Y0 + i * CELL;
+    h += `<div class="lab" style="left:${p}px;top:110px;width:${CELL}px;height:70px">${COLS[i]}</div>`;
+    h += `<div class="lab" style="left:${p}px;top:${Y0 + 3900}px;width:${CELL}px;height:70px">${COLS[i]}</div>`;
+    h += `<div class="lab" style="left:0;top:${q}px;width:70px;height:${CELL}px">${i + 1}</div>`;
+    h += `<div class="lab" style="left:${X0 + 3900}px;top:${q}px;width:70px;height:${CELL}px">${i + 1}</div>`;
+  }
+  const at = (x, y) => (m.rows[y] || '')[x] || '';
+  const isWall = (x, y) => at(x, y) === '#';
+  // pseudoaleatorio fijo para variar un poco el tono del suelo
+  let seed = idx * 7919 + 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let cells = '';
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
+    const ch = at(x, y);
+    let cls = 'c', style = '', inner = '';
+    if (ch === '#') {
+      cls += ' w';
+      // bordes oscuros solo donde el muro termina, para que los muros seguidos se vean como un bloque
+      const sh = [];
+      if (!isWall(x, y - 1)) sh.push('inset 0 10px 0 rgba(255,255,255,.18)');
+      if (!isWall(x - 1, y)) sh.push('inset 10px 0 0 rgba(255,255,255,.10)');
+      if (!isWall(x, y + 1)) sh.push('inset 0 -12px 0 rgba(0,0,0,.35)');
+      if (!isWall(x + 1, y)) sh.push('inset -12px 0 0 rgba(0,0,0,.28)');
+      style = `box-shadow:${sh.join(',') || 'none'}`;
+    } else if (ch === 'W') {
+      cls += ' v';
+    } else {
+      cls += ' f';
+      // sombra que proyectan los muros vecinos sobre el suelo
+      const sh = [];
+      if (isWall(x, y - 1)) sh.push('inset 0 26px 22px -14px rgba(0,0,0,.38)');
+      if (isWall(x - 1, y)) sh.push('inset 26px 0 22px -14px rgba(0,0,0,.30)');
+      style = `filter:brightness(${(0.97 + rnd() * 0.06).toFixed(3)});` + (sh.length ? `box-shadow:${sh.join(',')}` : '');
+      if (ch === 'D') inner = '<div class="mk drop"><span>DROP</span></div>';
+      if (ch === 'A' || ch === 'B') inner = `<div class="mk sp sp${ch}">${ch}<small>INICIO</small></div>`;
+    }
+    if (x === 12) cls += ' lastx'; if (y === 12) cls += ' lasty';
+    cells += `<div class="${cls}" style="${style}">${inner}<div class="g"></div></div>`;
+  }
+  h += `<div class="board">${cells}</div>`;
+  wrap.innerHTML = h;
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modern Coliseum — Cartas de personaje</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  /* 9 cartas de 63 × 88 mm (tamaño póker) en 3 × 3, centradas en el A4 */
+  .sheetc { width: 210mm; height: 297mm; position: relative; page-break-after: always; break-after: page; overflow: hidden; }
+  .sheetc:last-child { page-break-after: auto; break-after: auto; }
+  .gridc { position: absolute; left: 10.5mm; top: 16.5mm; display: grid; grid-template-columns: repeat(3, 63mm); grid-template-rows: repeat(3, 88mm); }
+  .pc { width: 63mm; height: 88mm; border: .3pt solid #bbb; padding: 3.2mm; position: relative; }
+  .pc .in { border: 1pt solid #111; height: 100%; padding: 2.4mm 2.6mm 2mm; display: flex; flex-direction: column; font-size: 6.6pt; line-height: 1.33; }
+  .pc .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1pt solid #111; padding-bottom: 1.4mm; margin-bottom: 1.8mm; }
+  .pc .name { font-size: 12.5pt; font-weight: bold; letter-spacing: .03em; }
+  .pc .hp { text-align: center; border: 1.2pt solid #111; border-radius: 50%; width: 11mm; height: 11mm; display: flex; flex-direction: column; justify-content: center; line-height: 1; }
+  .pc .hp b { font-size: 11pt; } .pc .hp span { font-size: 4.8pt; letter-spacing: .1em; }
+  .pc p { margin-bottom: 1.3mm; }
+  .pc .duo { margin-top: auto; border-top: .7pt dashed #444; padding-top: 1.3mm; margin-bottom: 1mm; }
+  .pc .duo .tag { margin: 0 1.2mm 0 0; font-size: 5pt; }
+  .pc .foot { font-size: 4.8pt; letter-spacing: .3em; text-align: center; color: #444; margin-top: auto; padding-top: 1mm; }
+  .pc .duo + .foot { margin-top: 0; }
+  /* Reverso */
+  .pc.backc .in { background: #111; color: #fff; align-items: center; justify-content: center; text-align: center; }
+  .pc.backc .in div { border: .8pt solid #fff; padding: 5mm 3mm; width: 80%; }
+  .pc.backc b { display: block; font-size: 13pt; line-height: 1.1; letter-spacing: .04em; }
+  .pc.backc span { display: block; font-size: 5.4pt; letter-spacing: .4em; margin-top: 3mm; }
+  .note { position: absolute; left: 10.5mm; right: 10.5mm; bottom: 6mm; font-size: 6.4pt; color: #555; }
+</style>
+<script src="../../Simulacion_MC/config.js"></script>
+</head>
+<body>
+<div class="sheetc"><div class="gridc" id="front"></div>
+  <div class="note">Cartas de personaje · 63 × 88 mm. Recorta por las líneas grises. Para imprimir con reverso: doble cara, volteo por el borde largo, tamaño real (100 %).</div></div>
+<div class="sheetc"><div class="gridc" id="back"></div>
+  <div class="note">Reversos (en espejo para que coincidan con la otra cara).</div></div>
+<script>
+  const C = window.MC_CONFIG;
+  const fmt = s => s.replace(/^([^:]+):/, '<b>$1:</b>');
+  const chars = Object.values(C.CHARACTERS);
+  document.getElementById('front').innerHTML = chars.map(c =>
+    `<div class="pc"><div class="in">
+      <div class="head"><span class="name">${c.name}</span><span class="hp"><b>${c.hp}</b><span>HP</span></span></div>
+      ${c.desc.map(d => `<p>${fmt(d)}</p>`).join('')}
+      ${c.duo ? `<p class="duo"><span class="tag">2 VS 2</span>${fmt(c.duo.replace(' (dúo)', ''))}</p>` : ''}
+      <div class="foot">MODERN COLISEUM</div>
+    </div></div>`).join('');
+  // Reversos: cada fila en espejo (volteo por el borde largo)
+  const back = '<div class="pc backc"><div class="in"><div><b>MODERN<br>COLISEUM</b><span>PERSONAJE</span></div></div></div>';
+  document.getElementById('back').innerHTML = back.repeat(chars.length);
+</script>
+</body>
+</html>
