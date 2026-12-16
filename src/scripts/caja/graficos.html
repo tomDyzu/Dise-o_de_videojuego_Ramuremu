@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modern Coliseum — Gráficos de la caja</title>
+<!-- Dibuja un gráfico de la caja: graficos.html?g=<nombre>. Escala: 300 ppp (118,11 px por cm).
+     Los iconos salen con fondo transparente; los fondos de cada cara incluyen 3 mm de sangrado por lado.
+     Lo captura generar_graficos.ps1 con Microsoft Edge. -->
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<script>
+const CM = 300 / 2.54;                      // px por cm
+const px = cm => Math.round(cm * CM);
+const C = { ink: '#d6e6ff', teal: '#3a8c99', tealD: '#14505c', navy: '#0b1620', red: '#e0313b', bg: '#05080c', paper: '#ebe6da' };
+const FONT = "font-family:Bahnschrift,'Segoe UI',sans-serif;font-weight:700";
+
+// ---------- Piezas comunes ----------
+// Insignia de los iconos: cuadrado redondeado oscuro con borde verde azulado (coordenadas 0..100)
+const badge = () => `
+  <rect x="3" y="3" width="94" height="94" rx="15" fill="${C.navy}" stroke="${C.teal}" stroke-width="3.2"/>
+  <rect x="7.5" y="7.5" width="85" height="85" rx="11" fill="none" stroke="${C.teal}" stroke-opacity=".35" stroke-width="1"/>`;
+// Silueta de persona (cabeza + hombros) centrada en cx, con la cabeza en cy
+const person = (cx, cy, s, fill) => `
+  <circle cx="${cx}" cy="${cy}" r="${7 * s}" fill="${fill}"/>
+  <path d="M${cx - 13 * s} ${cy + 26 * s} Q${cx - 13 * s} ${cy + 10 * s} ${cx} ${cy + 10 * s} Q${cx + 13 * s} ${cy + 10 * s} ${cx + 13 * s} ${cy + 26 * s} Z" fill="${fill}"/>`;
+const txt = (x, y, size, str, fill, extra = '') =>
+  `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}" style="${FONT}" ${extra}>${str}</text>`;
+const svg = (w, h, vb, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}">${body}</svg>`;
+
+// ---------- Iconos (cuadrados: 4, 6 u 8 cm) ----------
+const ICONS = {
+  // 4 × 4 cm
+  jugadores: [4, () => badge() + person(36, 22, 1, C.ink) + person(64, 22, 1, C.ink)
+    + txt(50, 73, 25, '2 o 4', C.ink) + txt(50, 87, 8.5, 'JUGADORES', C.teal, 'letter-spacing="1.2"')],
+  edad: [4, () => badge() + `<circle cx="50" cy="44" r="27" fill="none" stroke="${C.red}" stroke-width="3"/>`
+    + txt(50, 55, 30, '14+', C.ink) + txt(50, 87, 8.5, 'AÑOS', C.teal, 'letter-spacing="1.5"')],
+  duracion: [4, () => badge() + `<circle cx="50" cy="33" r="17" fill="none" stroke="${C.ink}" stroke-width="3.4"/>
+      <path d="M50 22 V33 L58 38" fill="none" stroke="${C.ink}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="47.5" y="11" width="5" height="4" fill="${C.ink}"/>`
+    + txt(50, 73, 25, '40+', C.ink) + txt(50, 87, 8.5, 'MINUTOS', C.teal, 'letter-spacing="1.2"')],
+  // Advertencia de piezas pequeñas (0–3 años), con el estilo de la caja
+  aviso: [4, () => badge() + `<circle cx="50" cy="44" r="29" fill="${C.ink}"/>`
+    + txt(50, 53, 22, '0-3', C.navy)
+    + `<circle cx="50" cy="44" r="29" fill="none" stroke="${C.red}" stroke-width="5"/>
+       <line x1="29.5" y1="64.5" x2="70.5" y2="23.5" stroke="${C.red}" stroke-width="5"/>`
+    + txt(50, 87, 7, 'PIEZAS PEQUEÑAS', C.teal)],
+  // 6 × 6 cm
+  luchadores: [6, () => badge() + person(29, 38, .95, C.teal) + person(71, 38, .95, C.teal) + person(50, 30, 1.35, C.ink)
+    + `<rect x="18" y="74" width="64" height="3" rx="1.5" fill="${C.red}"/>`],
+  arenas: [6, () => {
+    // tres tableros en perspectiva, apilados
+    const board = (dx, dy, op) => {
+      const P = (u, v) => [22 + dx + u * 46 + v * 12, 30 + dy + v * 24 - u * 6];   // u: ancho, v: fondo (0..1)
+      let g = `<polygon points="${[P(0, 0), P(1, 0), P(1, 1), P(0, 1)].map(p => p.join(',')).join(' ')}" fill="${C.tealD}" fill-opacity="${op}" stroke="${C.ink}" stroke-opacity="${op}" stroke-width="1.6"/>`;
+      for (let i = 1; i < 5; i++) {
+        const a = P(i / 5, 0), b = P(i / 5, 1), c = P(0, i / 5), d = P(1, i / 5);
+        g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.ink}" stroke-opacity="${op * .55}" stroke-width="1"/>`;
+        g += `<line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="${C.ink}" stroke-opacity="${op * .55}" stroke-width="1"/>`;
+      }
+      return g;
+    };
+    return badge() + board(-6, 26, .45) + board(-1, 13, .7) + board(4, 0, 1)
+      + `<circle cx="66" cy="34" r="3.2" fill="${C.red}"/>`;
+  }],
+  modos: [6, () => badge()
+    + person(24, 22, .85, C.ink) + person(76, 22, .85, C.ink) + txt(50, 38, 15, 'VS', C.red)
+    + `<line x1="16" y1="54" x2="84" y2="54" stroke="${C.teal}" stroke-opacity=".6" stroke-width="1.2"/>`
+    + person(20, 63, .5, C.teal) + person(34, 63, .5, C.teal) + person(66, 63, .5, C.teal) + person(80, 63, .5, C.teal)
+    + txt(50, 75, 12, 'VS', C.red)],
+};
+
+// ---------- Fondos (con 3 mm de sangrado por lado) ----------
+const BLEED = 0.3;
+const scan = (w, h) => `<pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="2" fill="#000" fill-opacity=".22"/></pattern>
+  <rect width="${w}" height="${h}" fill="url(#scan)"/>`;
+const vignette = (w, h, strength) => `<radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${strength}"/></radialGradient>
+  <rect width="${w}" height="${h}" fill="url(#vig)"/>`;
+
+const BACKS = {
+  // Tapa: plató de noche, foco central y suelo cuadriculado en perspectiva
+  fondo_tapa: [25 + 2 * BLEED, 25 + 2 * BLEED, (W, H) => {
+    const vx = W / 2, hz = H * .60;
+    let floor = '';
+    for (let i = -14; i <= 14; i++) floor += `<line x1="${vx + i * W * .018}" y1="${hz}" x2="${vx + i * W * .16}" y2="${H}" />`;
+    for (let k = 1; k <= 9; k++) { const y = hz + (H - hz) * Math.pow(k / 9, 1.9); floor += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" />`; }
+    return `<defs>
+        <radialGradient id="glow" cx="50%" cy="44%" r="46%"><stop offset="0" stop-color="#1d6a78" stop-opacity=".85"/><stop offset=".55" stop-color="${C.tealD}" stop-opacity=".35"/><stop offset="1" stop-color="${C.tealD}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
+        <mask id="fm"><rect x="0" y="${hz}" width="${W}" height="${H - hz}" fill="url(#fade)"/></mask>
+        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8e3" stop-opacity=".16"/><stop offset="1" stop-color="#9fd8e3" stop-opacity="0"/></linearGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="${W * .012}"/></filter>
+      </defs>
+      <rect width="${W}" height="${H}" fill="${C.bg}"/>
+      <rect width="${W}" height="${H}" fill="url(#glow)"/>
+      <g filter="url(#soft)">
+        <polygon points="${W * .02},0 ${W * .16},0 ${W * .58},${H * .78} ${W * .40},${H * .80}" fill="url(#beam)"/>
+        <polygon points="${W * .98},0 ${W * .84},0 ${W * .42},${H * .78} ${W * .60},${H * .80}" fill="url(#beam)"/>
+      </g>
+      <g mask="url(#fm)" stroke="#4fb3c4" stroke-opacity=".55" stroke-width="${W * .0016}">${floor}</g>
+      <rect x="0" y="${hz - H * .004}" width="${W}" height="${H * .008}" fill="#4fb3c4" fill-opacity=".25" filter="url(#soft)"/>
+      ${vignette(W, H, .85)}${scan(W, H)}`;
+  }],
+  // Base: fondo oscuro liso con cuadrícula tenue (el texto es lo importante)
+  fondo_base: [25 + 2 * BLEED, 25 + 2 * BLEED, (W, H) => {
+    const step = CM * 1.25;
+    return `<defs>
+        <pattern id="grid" width="${step}" height="${step}" patternUnits="userSpaceOnUse" x="${CM * BLEED}" y="${CM * BLEED}">
+          <path d="M${step} 0 V${step} M0 ${step} H${step}" stroke="#4fb3c4" stroke-opacity=".07" stroke-width="3" fill="none"/></pattern>
+        <radialGradient id="glow" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="${C.tealD}" stop-opacity=".55"/><stop offset="1" stop-color="${C.tealD}" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="${W}" height="${H}" fill="#070b10"/>
+      <rect width="${W}" height="${H}" fill="url(#grid)"/>
+      <rect width="${W}" height="${H}" fill="url(#glow)"/>
+      ${vignette(W, H, .7)}${scan(W, H)}`;
+  }],
+  // Laterales oscuros
+  fondo_lateral: [25 + 2 * BLEED, 7.5 + 2 * BLEED, (W, H) => `<defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2830"/><stop offset=".5" stop-color="${C.bg}"/><stop offset="1" stop-color="#0d2830"/></linearGradient>
+        <pattern id="grid" width="${CM * 1.25}" height="${CM * 1.25}" patternUnits="userSpaceOnUse" x="${CM * BLEED}" y="${CM * BLEED}">
+          <path d="M${CM * 1.25} 0 V${CM * 1.25} M0 ${CM * 1.25} H${CM * 1.25}" stroke="#4fb3c4" stroke-opacity=".06" stroke-width="3" fill="none"/></pattern>
+      </defs>
+      <rect width="${W}" height="${H}" fill="url(#g)"/><rect width="${W}" height="${H}" fill="url(#grid)"/>
+      <rect x="0" y="${CM * (BLEED + .55)}" width="${W}" height="4" fill="#4fb3c4" fill-opacity=".45"/>
+      <rect x="0" y="${H - CM * (BLEED + .55) - 4}" width="${W}" height="4" fill="#4fb3c4" fill-opacity=".45"/>
+      ${scan(W, H)}`],
+  // Lateral «documento filtrado»: papel
+  fondo_papel: [25 + 2 * BLEED, 7.5 + 2 * BLEED, (W, H) => `<defs>
+        <filter id="fib" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/>
+          <feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 .10 0"/></filter>
+        <radialGradient id="age" cx="50%" cy="50%" r="75%"><stop offset=".6" stop-color="#8a6f3c" stop-opacity="0"/><stop offset="1" stop-color="#8a6f3c" stop-opacity=".28"/></radialGradient>
+      </defs>
+      <rect width="${W}" height="${H}" fill="${C.paper}"/>
+      <rect width="${W}" height="${H}" filter="url(#fib)"/>
+      <rect width="${W}" height="${H}" fill="url(#age)"/>`],
+};
+
+const g = new URLSearchParams(location.search).get('g') || 'jugadores';
+let out;
+// viewBox ajustado al borde exterior de la insignia (3 − 3,2/2 = 1,4): el icono visible mide justo 4 o 6 cm
+if (ICONS[g]) { const [cm, f] = ICONS[g]; out = svg(px(cm), px(cm), '1.4 1.4 97.2 97.2', f()); }
+else { const [wc, hc, f] = BACKS[g]; const W = px(wc), H = px(hc); out = svg(W, H, `0 0 ${W} ${H}`, f(W, H)); }
+document.body.innerHTML = out;
+document.title = g;
+</script>
+</body>
+</html>

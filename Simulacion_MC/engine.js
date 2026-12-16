@@ -108,6 +108,7 @@
       this.winner = null;      // equipo ganador (0 = A, 1 = B), -1 = empate
       this.turn = null;
       this.roundOrder = [];
+      this.acted = new Set();
       this.busy = false;
       this._turnResolve = null;
       this.players = Array.from({ length: N }, (_, i) => ({
@@ -317,6 +318,7 @@
         }
         p.kept = [false, false];
       }
+      this.acted = new Set();          // jugadores que ya han jugado esta ronda (Mano oculta)
       this.roundOrder = this.orderedPids();
       this.log(T('l.round', { n: this.round }));
       this.emit();
@@ -334,6 +336,7 @@
         dominio: false, recarga: false, manoOculta: false, hbSuccess: false, passCard: false,
       };
       if (ch.gladiadorActive) ch.gladiadorTurnStarted = true;
+      this.acted.add(pid);
       this.charStat(ch.key).turns++;
       this.log(T('l.turn', { p: p.name, c: ch.name, hp: ch.hp }));
       this.emit();
@@ -344,8 +347,8 @@
       const plan = { obj2: [2, 0], eq2: [0, 2], mix: [1, 1], obj1: [1, 0], eq1: [0, 1] }[choice];
       const go = this.draw(pid, 'obj', plan[0]), ge = this.draw(pid, 'eq', plan[1]);
       this.log(T('l.draws', { o: go, e: ge }));
-      if (ch.key === 'powder' && this.draw(pid, 'obj', this.charCfg('powder').extraObj)) this.log(T('l.collector1'));
-      if (ch.key === 'eagle' && this.draw(pid, 'eq', this.charCfg('eagle').extraEq)) this.log(T('l.arsenal'));
+      if (ch.key === 'powder') { const n = this.draw(pid, 'obj', this.charCfg('powder').extraObj); if (n) this.log(T('l.collector1', { n })); }
+      if (ch.key === 'mauvesmog' && this.draw(pid, 'eq', this.charCfg('mauvesmog').extraEq)) this.log(T('l.arsenal'));
       this.emit();
     }
 
@@ -413,8 +416,15 @@
         const t = this.turn, ch = this.cur(), p = this.players[t.pid], M = this.cfg.MAX_STEPS;
         if (t.mode) return fail('e.moveChosen');
         if (ch.key === 'rino') { t.mode = 'fixed'; t.base = this.charCfg('rino').fixedMove; }
-        else if (mode === 'd0' || mode === 'd1') { const i = +mode[1]; t.mode = mode; t.base = Math.min(M, p.dice[i]); t.diceUsed[i] = true; }
-        else if (mode === 'sum') { t.mode = 'sum'; t.base = Math.min(M, p.dice[0] + p.dice[1]); t.diceUsed = [true, true]; }
+        else if (mode === 'd0' || mode === 'd1') {
+          const i = +mode[1];
+          if (t.diceUsed[i]) return fail('e.dieUsed');
+          t.mode = mode; t.base = Math.min(M, p.dice[i]); t.diceUsed[i] = true;
+        }
+        else if (mode === 'sum') {
+          if (t.diceUsed[0] || t.diceUsed[1]) return fail('e.dieUsed');
+          t.mode = 'sum'; t.base = Math.min(M, p.dice[0] + p.dice[1]); t.diceUsed = [true, true];
+        }
         else return fail('e.badMode');
         const mi = this.moveInfo();
         this.log(T('l.movement', { base: t.base, mod: mi.mod ? (mi.mod > 0 ? ' +' : ' ') + mi.mod : '', total: mi.total }));
@@ -461,16 +471,41 @@
         ch.x = x; ch.y = y;
       });
     }
-    manoOculta(from) {
+    // LowTea — Mano oculta: gasta un dado guardado (de la ronda anterior y sin usar) para poner su valor
+    // en su otro dado (sin usar) o en un dado de un rival que todavía cuente:
+    //  - rival que aún no ha jugado esta ronda: cualquiera de sus 2 dados;
+    //  - rival que ya ha jugado: los dados que se ha guardado para la ronda siguiente.
+    manoOcultaTargets(pid) {
+      if (pid == null) pid = this.turn ? this.turn.pid : 0;
+      const res = [];
+      for (const e of this.players) {
+        if (this.teamOf(e.id) === this.teamOf(pid) || e.out) continue;
+        const ec = this.activeChar(e.id);
+        if (!ec || ec.key === 'rino') continue;          // Rino no usa dados
+        for (const i of [0, 1]) if (!this.acted.has(e.id) || e.kept[i]) res.push({ pid: e.id, i, v: e.dice[i], kept: this.acted.has(e.id) });
+      }
+      return res;
+    }
+    manoOculta(from, target) {
       return this.act(async () => {
         const t = this.turn, ch = this.cur(), p = this.players[t.pid];
         if (ch.key !== 'lowtea') return fail('e.onlyLowtea');
-        if (t.manoOculta) return fail('e.usedTurn');
-        if (t.mode) return fail('e.beforeMove');
-        if (!p.keptFromLast[from]) return fail('e.notKept');
-        p.dice[1 - from] = p.dice[from];
+        if (from !== 0 && from !== 1 || !p.keptFromLast[from] || t.diceUsed[from]) return fail('e.notKept');
+        const v = p.dice[from];
+        if (target == null) {
+          if (t.diceUsed[1 - from]) return fail('e.dieUsed');
+          p.dice[1 - from] = v;
+          this.log(T('l.manoOculta', { v }));
+        } else {
+          const ok = this.manoOcultaTargets(t.pid).find(o => o.pid === target.pid && o.i === target.i);
+          if (!ok) return fail('e.badEnemyDie');
+          const e = this.players[target.pid], old = e.dice[target.i];
+          e.dice[target.i] = v;
+          this.log(T('l.manoOcultaEnemy', { p: e.name, old, v }));
+        }
+        // el dado guardado se gasta
+        t.diceUsed[from] = true; p.keptFromLast[from] = false;
         t.manoOculta = true;
-        this.log(T('l.manoOculta', { v: p.dice[from] }));
       });
     }
 
@@ -504,7 +539,6 @@
       if (!this.losClear(ch.x, ch.y, tgt.x, tgt.y, w.pierce || 0)) return fail('e.noLos');
       let max = w.shots;
       if (w.ammo) max = Math.min(max, this.countAmmo(pid, w.ammo));
-      if (ch.key === 'showmaker') max = Math.min(max, 1);
       if (max < 1) return fail('e.noAmmo' + w.ammo);
       return { ok: true, maxShots: max, dist, target: tgt, tpid: tgt.owner, weapon: w, wname: wn };
     }
@@ -544,6 +578,11 @@
         this.stats.shots[pid] += n; this.stats.hits[pid] += hits;
         const ws = this.weaponStat(wkind); ws.uses++; ws.shots += n; ws.hits += hits;
         this.log(T('l.shoot', { c: ch.name, w: info.wname, n, t: tgt.name, rolls: rolls.join(' '), hits, dmg: hits * per }));
+        // ShowMaker — Secreto: el arma se gasta al usarla una vez (se descarta tras el disparo)
+        if (ch.key === 'showmaker' && ch.equip.weapon && ch.equip.weapon.kind === wkind) {
+          const wc = ch.equip.weapon; ch.equip.weapon = null; this.discardCard(wc);
+          this.log(T('l.smSpent', { w: info.wname }));
+        }
         if (hits > 0) await this.dealDamage(ch, tgt, hits * per, { ignoreVest: !!w.ignoreVest, weapon: wkind });
         this.turn.ended = true;
       });
@@ -637,7 +676,7 @@
       if (d > 0 && tgt.key === 'rino') {
         const r = this.d6();
         if (CH.rino.doubleOn.includes(r)) { d *= CH.rino.doubleMult; parts.push(T('p.atlas2', { n: CH.rino.doubleMult, r })); }
-        else parts.push(T('p.atlas', { r }));
+        else { d = Math.max(0, d - CH.rino.atlasReduce); parts.push(T('p.atlas', { r, n: CH.rino.atlasReduce })); }
       }
       if (d > 0 && tgt.key === 'lowtea') {
         const r = this.d6();
@@ -810,7 +849,6 @@
           if (tgt.key === 'rino') return fail('e.rinoHeal');
         } else {
           if (ch.key === 'rino') return fail('e.rinoHeal');
-          if (ch.key === 'heartbeat') return fail('e.hbHeal');
         }
         this.discardCard(this.takeFromHand(pid, uid));
         const amount = this.cfg.HEAL[card.kind] + (ch.key === 'baraquiel' ? CH.baraquiel.healBonus : 0);
@@ -834,7 +872,7 @@
       if (info.cat === 'weapon') {
         if (ch.key === 'nocturne' && card.kind !== 'daga') return fail('e.nocWeapon');
         if (ch.key === 'rino' && card.kind === 'daga') return fail('e.rinoDaga');
-        if (ch.key === 'eagle' && ch.firstWeapon && ch.firstWeapon !== card.kind) return fail('e.eagleLoyal');
+        if (ch.key === 'mauvesmog' && ch.firstWeapon && ch.firstWeapon !== card.kind) return fail('e.eagleLoyal');
         return { ok: true, slot: 'weapon' };
       }
       if (info.cat === 'vest') {
@@ -859,8 +897,10 @@
         const old = ch.equip[can.slot];
         if (old) this.discardCard(old);
         ch.equip[can.slot] = card;
-        if (ch.key === 'eagle' && can.slot === 'weapon' && !ch.firstWeapon) ch.firstWeapon = card.kind;
-        this.log(old ? T('l.equipSwap', { c: ch.name, card: this.cardLabel(card), old: this.cardLabel(old) }) : T('l.equip', { c: ch.name, card: this.cardLabel(card) }));
+        if (ch.key === 'mauvesmog' && can.slot === 'weapon' && !ch.firstWeapon) ch.firstWeapon = card.kind;
+        // ShowMaker — Secreto: lo que equipa no se anuncia (lo reemplazado sí, porque se descarta)
+        const label = ch.key === 'showmaker' ? T('l.hiddenCard') : this.cardLabel(card);
+        this.log(old ? T('l.equipSwap', { c: ch.name, card: label, old: this.cardLabel(old) }) : T('l.equip', { c: ch.name, card: label }));
       });
     }
     discard(uid) {
@@ -887,7 +927,7 @@
     recarga(uids) {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), p = this.players[pid];
-        if (ch.key !== 'eagle') return fail('e.onlyEagle');
+        if (ch.key !== 'mauvesmog') return fail('e.onlyEagle');
         if (this.turn.recarga) return fail('e.recargaUsed');
         const cards = (uids || []).map(u => p.hand.find(c => c.uid === u)).filter(Boolean);
         if (!cards.length || cards.some(c => CARD_INFO[c.kind].deck !== 'eq')) return fail('e.chooseEq');
@@ -920,13 +960,13 @@
         this.log(T('l.passCard', { c: ch.name, a: can.ally.name }));
       });
     }
-    // Eagle — Experiencia madura: su pase de carta puede ser un equipamiento a cualquier distancia.
+    // MauveSmog — Experiencia madura: su pase de carta puede ser un equipamiento a cualquier distancia.
     // Sigue siendo el único pase del turno (comparte el límite de 1 carta por turno).
     canSendEquip(pid) {
       if (pid == null) pid = this.turn ? this.turn.pid : 0;
       const ch = this.activeChar(pid);
       if (!this.duo) return fail('e.only2v2');
-      if (!ch || ch.key !== 'eagle') return fail('e.onlyEagle');
+      if (!ch || ch.key !== 'mauvesmog') return fail('e.onlyEagle');
       if (this.turn && this.turn.passCard) return fail('e.passUsed');
       const ally = this.allyChar(pid);
       if (!ally) return fail('e.noAlly');

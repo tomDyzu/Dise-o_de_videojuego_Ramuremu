@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8">
 <title>Modern Coliseum — Mapa</title>
-<!-- Escala: 10 px = 1 mm. Casilla = 300 px = 3 cm. Se captura al doble (600 px por casilla ≈ 508 ppp). -->
+<!-- Escala: 10 px = 1 mm. Casilla = 300 px = 3 cm. Se captura al doble (600 px por casilla ≈ 508 ppp).
+     El tablero ocupa la hoja entera: 13 casillas = 39 × 39 cm, sin borde exterior.
+     ?b=30 añade 3 mm de sangrado por lado (39,6 × 39,6 cm): el suelo y los muros de la orilla continúan
+     fuera del corte, para que no quede una línea blanca si la imprenta corta un poco desviado. -->
 <script src="../../Simulacion_MC/maps.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #fff; }
   body { font-family: "DejaVu Sans", Verdana, sans-serif; color: #222; }
-  .wrap { width: 4040px; height: 4150px; position: relative; }
-  .title { position: absolute; left: 70px; right: 70px; top: 0; height: 110px; display: flex; align-items: center; justify-content: center; }
-  .title h1 { font-size: 78px; letter-spacing: 22px; font-weight: 800; }
-  .title .brand { position: absolute; right: 0; font-size: 22px; letter-spacing: 9px; color: #666; }
-  .title .scale { position: absolute; left: 0; font-size: 22px; letter-spacing: 3px; color: #666; }
-  .lab { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: bold; color: #444; }
-  .board { position: absolute; left: 70px; top: 180px; width: 3900px; height: 3900px; display: grid; grid-template-columns: repeat(13, 300px); grid-template-rows: repeat(13, 300px); outline: 5px solid #222; }
+  .wrap { position: relative; overflow: hidden; }
+  /* 15 × 15: las 13 casillas de juego más un anillo exterior que solo se ve en el sangrado */
+  .board { position: absolute; display: grid; grid-template-columns: repeat(15, 300px); grid-template-rows: repeat(15, 300px); }
   /* La cuadrícula de juego se dibuja encima de todo, más marcada que cualquier textura */
   .c { position: relative; overflow: hidden; }
-  .c > .g { position: absolute; inset: 0; border-right: 5px solid var(--grid); border-bottom: 5px solid var(--grid); z-index: 5; pointer-events: none; }
-  .c.lastx > .g { border-right: 0; } .c.lasty > .g { border-bottom: 0; }
-
+  .c > .g { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  .c.gr > .g { border-right: 5px solid var(--grid); } .c.gb > .g { border-bottom: 5px solid var(--grid); }
+  /* Coordenadas: pastillas pequeñas dentro de las casillas de la orilla, a 4 mm del corte (fuera del margen de seguridad de 3 mm) */
+  .co { position: absolute; z-index: 10; height: 38px; min-width: 38px; padding: 0 10px; border-radius: 19px; display: flex; align-items: center; justify-content: center;
+        background: rgba(255,255,255,.82); color: #333; font-size: 27px; font-weight: bold; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
   /* ---------- Temas ---------- */
   .plaza { --grid: rgba(55, 42, 25, .75); }
   .plaza .f { background-color: #e7dfca;
@@ -72,36 +73,43 @@
 <body>
 <div class="wrap" id="wrap"></div>
 <script>
-  const idx = +(new URLSearchParams(location.search).get('m') || 0);
+  const qs = new URLSearchParams(location.search);
+  const idx = +(qs.get('m') || 0), B = +(qs.get('b') || 0);   // B = sangrado en px (10 px = 1 mm)
   const m = window.MC_MAPS[idx], theme = ['plaza', 'metro', 'foso'][idx] || 'plaza';
-  const COLS = 'ABCDEFGHIJKLM', CELL = 300, X0 = 70, Y0 = 180;
+  const COLS = 'ABCDEFGHIJKLM', CELL = 300, SIDE = 13 * CELL + 2 * B, EDGE = 40;   // EDGE: distancia de las coordenadas al corte (4 mm)
   const wrap = document.getElementById('wrap');
   wrap.className = 'wrap ' + theme;
-  let h = `<div class="title"><span class="scale">CASILLA 3 × 3 CM</span><h1>${m.name.toUpperCase()}</h1><span class="brand">MODERN COLISEUM</span></div>`;
-  // Coordenadas en los 4 lados (pequeñas)
+  wrap.style.width = wrap.style.height = SIDE + 'px';
+  let h = '';
+  // Coordenadas en los 4 lados, dentro de las casillas de la orilla
   for (let i = 0; i < 13; i++) {
-    const p = X0 + i * CELL, q = Y0 + i * CELL;
-    h += `<div class="lab" style="left:${p}px;top:110px;width:${CELL}px;height:70px">${COLS[i]}</div>`;
-    h += `<div class="lab" style="left:${p}px;top:${Y0 + 3900}px;width:${CELL}px;height:70px">${COLS[i]}</div>`;
-    h += `<div class="lab" style="left:0;top:${q}px;width:70px;height:${CELL}px">${i + 1}</div>`;
-    h += `<div class="lab" style="left:${X0 + 3900}px;top:${q}px;width:70px;height:${CELL}px">${i + 1}</div>`;
+    const mid = B + i * CELL + CELL / 2, far = B + 13 * CELL - EDGE;
+    h += `<div class="co" style="left:${mid}px;top:${B + EDGE}px;transform:translateX(-50%)">${COLS[i]}</div>`;
+    h += `<div class="co" style="left:${mid}px;top:${far}px;transform:translate(-50%,-100%)">${COLS[i]}</div>`;
+    h += `<div class="co" style="left:${B + EDGE}px;top:${mid}px;transform:translateY(-50%)">${i + 1}</div>`;
+    h += `<div class="co" style="left:${far}px;top:${mid}px;transform:translate(-100%,-50%)">${i + 1}</div>`;
   }
-  const at = (x, y) => (m.rows[y] || '')[x] || '';
+  const cl = v => Math.max(0, Math.min(12, v));
+  // Fuera del tablero se repite la casilla de la orilla más cercana (para el sangrado)
+  const at = (x, y) => (m.rows[cl(y)] || '')[cl(x)] || '';
   const isWall = (x, y) => at(x, y) === '#';
-  // pseudoaleatorio fijo para variar un poco el tono del suelo
-  let seed = idx * 7919 + 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // tono del suelo variado pero fijo por casilla; el sangrado repite el de la casilla de la orilla
+  const rnd = (x, y) => ((Math.imul(cl(x) + 1, 73856093) ^ Math.imul(cl(y) + 1, 19349663) ^ Math.imul(idx + 1, 83492791)) >>> 0) % 1000 / 1000;
   let cells = '';
-  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
-    const ch = at(x, y);
+  for (let y = -1; y < 14; y++) for (let x = -1; x < 14; x++) {
+    const ring = x < 0 || y < 0 || x > 12 || y > 12;
+    // Anillo exterior (sangrado): copia de la casilla de la orilla, sin marcas, reflejada para que el corte quede continuo
+    const X = cl(x), Y = cl(y);
+    let ch = at(X, Y); if (ring && 'DAB'.includes(ch)) ch = '.';
     let cls = 'c', style = '', inner = '';
     if (ch === '#') {
       cls += ' w';
       // bordes oscuros solo donde el muro termina, para que los muros seguidos se vean como un bloque
       const sh = [];
-      if (!isWall(x, y - 1)) sh.push('inset 0 10px 0 rgba(255,255,255,.18)');
-      if (!isWall(x - 1, y)) sh.push('inset 10px 0 0 rgba(255,255,255,.10)');
-      if (!isWall(x, y + 1)) sh.push('inset 0 -12px 0 rgba(0,0,0,.35)');
-      if (!isWall(x + 1, y)) sh.push('inset -12px 0 0 rgba(0,0,0,.28)');
+      if (!isWall(X, Y - 1)) sh.push('inset 0 10px 0 rgba(255,255,255,.18)');
+      if (!isWall(X - 1, Y)) sh.push('inset 10px 0 0 rgba(255,255,255,.10)');
+      if (!isWall(X, Y + 1)) sh.push('inset 0 -12px 0 rgba(0,0,0,.35)');
+      if (!isWall(X + 1, Y)) sh.push('inset -12px 0 0 rgba(0,0,0,.28)');
       style = `box-shadow:${sh.join(',') || 'none'}`;
     } else if (ch === 'W') {
       cls += ' v';
@@ -109,16 +117,20 @@
       cls += ' f';
       // sombra que proyectan los muros vecinos sobre el suelo
       const sh = [];
-      if (isWall(x, y - 1)) sh.push('inset 0 26px 22px -14px rgba(0,0,0,.38)');
-      if (isWall(x - 1, y)) sh.push('inset 26px 0 22px -14px rgba(0,0,0,.30)');
-      style = `filter:brightness(${(0.97 + rnd() * 0.06).toFixed(3)});` + (sh.length ? `box-shadow:${sh.join(',')}` : '');
+      if (isWall(X, Y - 1)) sh.push('inset 0 26px 22px -14px rgba(0,0,0,.38)');
+      if (isWall(X - 1, Y)) sh.push('inset 26px 0 22px -14px rgba(0,0,0,.30)');
+      style = `filter:brightness(${(0.97 + rnd(X, Y) * 0.06).toFixed(3)});` + (sh.length ? `box-shadow:${sh.join(',')};` : '');
       if (ch === 'D') inner = '<div class="mk drop"><span>DROP</span></div>';
-      if (ch === 'A' || ch === 'B') inner = `<div class="mk sp sp${ch}">${ch}<small>INICIO</small></div>`;
+      // En la orilla, el inicio deja sitio a la coordenada del lado exterior
+      const room = x === 0 ? 'left:92px' : x === 12 ? 'right:92px' : y === 0 ? 'top:92px' : y === 12 ? 'bottom:92px' : '';
+      if (ch === 'A' || ch === 'B') inner = `<div class="mk sp sp${ch}" style="${room}">${ch}<small>INICIO</small></div>`;
     }
-    if (x === 12) cls += ' lastx'; if (y === 12) cls += ' lasty';
+    // Solo las líneas entre casillas de juego; siguen hasta el sangrado para que lleguen al corte aunque se desvíe
+    if (x >= 0 && x <= 11) cls += ' gr'; if (y >= 0 && y <= 11) cls += ' gb';
+    if (ring) style += `;transform:scale(${x === X ? 1 : -1},${y === Y ? 1 : -1})`;
     cells += `<div class="${cls}" style="${style}">${inner}<div class="g"></div></div>`;
   }
-  h += `<div class="board">${cells}</div>`;
+  h += `<div class="board" style="left:${B - CELL}px;top:${B - CELL}px">${cells}</div>`;
   wrap.innerHTML = h;
 </script>
 </body>

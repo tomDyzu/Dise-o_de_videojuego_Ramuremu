@@ -165,6 +165,15 @@
     const kind = await ask({ title: t('u.dominioK'), options: Object.keys(CFG.DECK_OBJ).map(k => ({ label: game.cardLabel({ kind: k }) + t('u.left', { n: game.decks.obj.filter(c => c.kind === k).length }), value: k })) });
     await doAct(game.dominio(uids, kind));
   }
+  async function useManoEnemy(from) {
+    const p = game.players[game.turn.pid], v = p.dice[from];
+    const opts = game.manoOcultaTargets(game.turn.pid).map(o => ({
+      label: t('u.manoEnemyOpt', { p: game.players[o.pid].name, i: o.i + 1, v: o.v, k: o.kept ? t('u.manoKeptTag') : '' }), value: o.pid + ':' + o.i }));
+    const pick = await ask({ title: t('u.manoEnemyT', { v }), options: opts.concat([{ label: t('u.cancel'), value: null }]) });
+    if (!pick) return;
+    const [tp, ti] = pick.split(':').map(Number);
+    await doAct(game.manoOculta(from, { pid: tp, i: ti }));
+  }
   async function useRecarga() {
     const p = game.players[game.turn.pid];
     const eq = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq');
@@ -256,7 +265,10 @@
   }
 
   function charBlock(ch, detailed) {
-    const eq = ['weapon', 'vest', 'backpack'].map(s => ch.equip[s] ? h('span', {}, game.cardLabel(ch.equip[s])) : null).filter(Boolean);
+    // ShowMaker — Secreto: su equipo solo lo ve su dueño (en su turno)
+    const hidden = ch.key === 'showmaker' && game.winner == null && !(game.turn && game.turn.pid === ch.owner);
+    const eq = hidden ? (['weapon', 'vest', 'backpack'].some(s => ch.equip[s]) ? [h('span', {}, t('u.hidden'))] : [])
+      : ['weapon', 'vest', 'backpack'].map(s => ch.equip[s] ? h('span', {}, game.cardLabel(ch.equip[s])) : null).filter(Boolean);
     return h('div', {},
       h('div', {}, h('b', {}, ch.name), ` — ${ch.hp}/${ch.maxHp} HP`, ch.gladiadorActive ? h('b', { style: 'color:#ff6' }, t('u.gladActive')) : null, ch.onBoard ? h('span', { class: 'muted' }, ` · ${coord(ch.x, ch.y)}`) : null),
       h('div', { class: 'hpbar' }, h('div', { style: `width:${100 * ch.hp / ch.maxHp}%` })),
@@ -271,14 +283,14 @@
     const ally = interactive && game.duo ? game.allyChar(pid) : null;
     const orar = ally && cur.key === 'baraquiel' && ally.key !== 'rino';
     const canPass = interactive && game.duo ? game.canPassCard(pid) : null;
-    const canSend = interactive && game.duo && cur.key === 'eagle' ? game.canSendEquip(pid) : null;
+    const canSend = interactive && game.duo && cur.key === 'mauvesmog' ? game.canSendEquip(pid) : null;
     for (const c of sorted) {
       const info = CARD_INFO[c.kind], btns = [];
       if (interactive) {
         if (info.cat === 'heal') btns.push(h('button', { onclick: () => doAct(game.heal(c.uid)) }, t('u.heal')));
         if (info.cat === 'heal' && orar) btns.push(h('button', { onclick: () => doAct(game.heal(c.uid, ally.owner)) }, t('u.healAlly', { a: ally.name })));
         if (canPass && canPass.ok) btns.push(h('button', { title: t('u.passTitle', { a: canPass.ally.name }), onclick: () => doAct(game.passCard(c.uid)) }, t('u.passCard')));
-        // Eagle: si el compañero está lejos, puede pasarle equipamiento igualmente (sigue siendo 1 carta por turno)
+        // MauveSmog: si el compañero está lejos, puede pasarle equipamiento igualmente (sigue siendo 1 carta por turno)
         if (canSend && canSend.ok && info.deck === 'eq' && !(canPass && canPass.ok)) btns.push(h('button', { title: t('u.sendTitle', { a: canSend.ally.name }), onclick: () => doAct(game.sendEquip(c.uid)) }, t('u.sendEq')));
         if (['weapon', 'vest', 'backpack'].includes(info.cat)) {
           const can = game.canEquip(cur, c);
@@ -320,16 +332,22 @@
       box.append(dice);
       if (!tu.mode) {
         const M = CFG.MAX_STEPS, row = h('div', { class: 'row' });
-        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('d0')) }, t('u.die1', { n: Math.min(M, p.dice[0]) })));
-        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('d1')) }, t('u.die2', { n: Math.min(M, p.dice[1]) })));
-        row.append(h('button', { disabled: !can, onclick: () => doAct(game.chooseMove('sum')) }, t('u.sum', { n: Math.min(M, p.dice[0] + p.dice[1]) })));
+        const du = tu.diceUsed;   // un dado gastado con Mano oculta ya no sirve para moverse
+        row.append(h('button', { disabled: !can || du[0], onclick: () => doAct(game.chooseMove('d0')) }, t('u.die1', { n: Math.min(M, p.dice[0]) })));
+        row.append(h('button', { disabled: !can || du[1], onclick: () => doAct(game.chooseMove('d1')) }, t('u.die2', { n: Math.min(M, p.dice[1]) })));
+        row.append(h('button', { disabled: !can || du[0] || du[1], onclick: () => doAct(game.chooseMove('sum')) }, t('u.sum', { n: Math.min(M, p.dice[0] + p.dice[1]) })));
         box.append(row);
         if (modTxt) box.append(h('div', { class: 'muted' }, t('u.modNote', { m: modTxt })));
-        if (cur.key === 'lowtea' && !tu.manoOculta) {
-          const r = h('div', { class: 'row' });
-          [0, 1].forEach(i => { if (p.keptFromLast[i]) r.append(h('button', { disabled: !can, onclick: () => doAct(game.manoOculta(i)) }, t('u.manoBtn', { i: i + 1, v: p.dice[i] }))); });
-          if (r.childNodes.length) box.append(r);
-        }
+      }
+      // LowTea — Mano oculta: gastar un dado guardado (en el propio otro dado o en uno de un rival)
+      if (cur.key === 'lowtea') {
+        const r = h('div', { class: 'row' }), targets = game.manoOcultaTargets(tu.pid);
+        [0, 1].forEach(i => {
+          if (!p.keptFromLast[i] || tu.diceUsed[i]) return;
+          if (!tu.diceUsed[1 - i]) r.append(h('button', { disabled: !can, onclick: () => doAct(game.manoOculta(i)) }, t('u.manoBtn', { i: i + 1, v: p.dice[i] })));
+          if (targets.length) r.append(h('button', { disabled: !can, onclick: () => useManoEnemy(i) }, t('u.manoEnemy', { i: i + 1, v: p.dice[i] })));
+        });
+        if (r.childNodes.length) box.append(r);
       }
     }
     if (mi) box.append(h('div', {}, t('u.steps', { l: mi.left, t: mi.total }), h('span', { class: 'muted' }, t('u.clickGreen'))));
@@ -356,7 +374,7 @@
     const r2 = h('div', { class: 'row' });
     if (game.adjacentDrop(tu.pid) >= 0) r2.append(h('button', { class: 'primary', disabled: !can, onclick: () => doAct(game.pickupDrop()) }, t('u.pickup')));
     if (cur.key === 'showmaker') r2.append(h('button', { disabled: !can || tu.dominio || p.hand.length < CFG.CHARACTERS.showmaker.dominioCost, onclick: useDominio }, t('u.dominio')));
-    if (cur.key === 'eagle') r2.append(h('button', { disabled: !can || tu.recarga || !p.hand.some(c => CARD_INFO[c.kind].deck === 'eq'), onclick: useRecarga }, t('u.recarga')));
+    if (cur.key === 'mauvesmog') r2.append(h('button', { disabled: !can || tu.recarga || !p.hand.some(c => CARD_INFO[c.kind].deck === 'eq'), onclick: useRecarga }, t('u.recarga')));
     if (game.duo && cur.key === 'showmaker') {
       const cs = game.canSorpresa(tu.pid);
       r2.append(h('button', { disabled: !can || !cs.ok, title: cs.ok ? t('u.sorpresaTitle', { a: cs.ally.name }) : cs.reason, onclick: () => doAct(game.sorpresa()) }, t('u.sorpresa')));

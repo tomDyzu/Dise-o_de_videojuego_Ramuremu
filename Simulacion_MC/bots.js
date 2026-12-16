@@ -47,11 +47,16 @@
       let d = raw;
       if (src.key === 'heartbeat') d *= CH.heartbeat.dmgMult;
       if (src.key === 'baraquiel') d += CH.baraquiel.dmgDealtMod;
-      if (!ignoreVest && tgt.equip.vest) d -= g.cfg.VESTS[CARD_INFO[tgt.equip.vest.kind].level];
+      // ShowMaker (Secreto): su chaleco no se ve, así que el bot rival no lo descuenta
+      const vestSeen = tgt.equip.vest && !(tgt.key === 'showmaker' && !g.sameTeam(src, tgt));
+      if (!ignoreVest && vestSeen) d -= g.cfg.VESTS[CARD_INFO[tgt.equip.vest.kind].level];
       if (d <= 0) return 0;
       if (tgt.key === 'baraquiel') d += CH.baraquiel.dmgTakenMod;
       if (tgt.key === 'powder') d += CH.powder.dmgTakenMod;
-      if (tgt.key === 'rino') d *= 1 + (CH.rino.doubleMult - 1) * CH.rino.doubleOn.length / 6;
+      if (tgt.key === 'rino') {
+        const p6 = CH.rino.doubleOn.length / 6;
+        d = p6 * d * CH.rino.doubleMult + (1 - p6) * Math.max(0, d - CH.rino.atlasReduce);
+      }
       if (tgt.key === 'lowtea') d *= 1 - CH.lowtea.dodgeOn.length / 6;
       return Math.max(0, d);
     }
@@ -155,8 +160,7 @@
       const w = g.cfg.WEAPONS[kind];
       const p = this.hitProb(ch, w, 2);
       const ammo = w.ammo ? g.countAmmo(pid, w.ammo) : 99;
-      const shots = ch.key === 'showmaker' ? 1 : w.shots;
-      const raw = shots * p * this.perHit(g, ch, kind);
+      const raw = w.shots * p * this.perHit(g, ch, kind);
       // daño real contra el rival más cercano (el chaleco solo cuenta si es permanente: Rino)
       const en = this.nearestEnemy(g, pid, ch);
       let s = en ? this.finalDamage(g, ch, en, raw, w.ignoreVest || en.key !== 'rino') : raw;
@@ -250,7 +254,7 @@
         // sin munición: si tengo munición del otro tipo, busco un arma que la use
         const other = w.ammo === 'light' ? 'heavy' : 'light';
         const otherWeapon = hand.some(c => CARD_INFO[c.kind].cat === 'weapon' && g.cfg.WEAPONS[c.kind].ammo === other && g.canEquip(ch, c).ok);
-        if (g.countAmmo(pid, other) >= 2 && !otherWeapon && !(ch.key === 'eagle' && ch.firstWeapon)) return 'eq2';
+        if (g.countAmmo(pid, other) >= 2 && !otherWeapon && !(ch.key === 'mauvesmog' && ch.firstWeapon)) return 'eq2';
         return 'obj2';
       }
       if (w.ammo && g.countAmmo(pid, w.ammo) < 3) return 'obj2';
@@ -306,8 +310,17 @@
     }
     async abilities(g, pid) {
       const ch = g.cur(), p = g.players[pid], t = g.turn;
-      if (ch.key === 'lowtea' && !t.manoOculta && !t.mode) {
-        for (const j of [0, 1]) if (p.keptFromLast[j] && p.dice[j] > p.dice[1 - j]) { await g.manoOculta(j); break; }
+      // Mano oculta: gastar un dado guardado alto en el otro dado propio (antes de moverse),
+      // o uno bajo para estropear un dado alto de un rival
+      if (ch.key === 'lowtea' && !t.mode) {
+        for (const j of [0, 1]) {
+          if (!p.keptFromLast[j] || t.diceUsed[j]) continue;
+          if (p.dice[j] > p.dice[1 - j] + 1) { await g.manoOculta(j); break; }
+          if (p.dice[j] <= 2) {
+            const best = g.manoOcultaTargets(pid).filter(o => o.v >= 5).sort((a, b) => b.v - a.v)[0];
+            if (best) { await g.manoOculta(j, { pid: best.pid, i: best.i }); break; }
+          }
+        }
       }
       if (ch.key === 'showmaker' && !t.dominio && p.hand.length >= 5) {
         const cost = g.charCfg('showmaker').dominioCost;
@@ -320,9 +333,9 @@
           if (g.decks.obj.some(c => c.kind === kind)) { await g.dominio(junk.slice(0, cost).map(c => c.uid), kind); await this.pause(g); }
         }
       }
-      // 2v2 — Eagle pasa antes de Recarga, para no reciclar equipamiento que le sirve al aliado
-      if (g.duo && ch.key === 'eagle') await this.passPhase(g, pid);
-      if (ch.key === 'eagle' && !t.recarga) {
+      // 2v2 — MauveSmog pasa antes de Recarga, para no reciclar equipamiento que le sirve al aliado
+      if (g.duo && ch.key === 'mauvesmog') await this.passPhase(g, pid);
+      if (ch.key === 'mauvesmog' && !t.recarga) {
         const junk = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq' && this.cardValue(g, pid, c) <= 1);
         if (junk.length) { await g.recarga(junk.map(c => c.uid)); await this.pause(g); }
       }
@@ -332,7 +345,7 @@
         if (ally.hp <= 6 && ch.hp >= 10 && this.threat(g, ally.owner) >= ally.hp * 0.5) { await g.sorpresa(); await this.pause(g); }
       }
     }
-    // 1 carta por turno: al compañero en el 3×3, o (Eagle) un equipamiento a cualquier distancia
+    // 1 carta por turno: al compañero en el 3×3, o (MauveSmog) un equipamiento a cualquier distancia
     async passPhase(g, pid) {
       if (!g.duo || !g.turn || g.turn.ended) return;
       if (g.canPassCard(pid).ok) {
