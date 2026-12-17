@@ -138,6 +138,15 @@ const BACKS = {
       <rect width="${W}" height="${H}" fill="url(#age)"/>`],
 };
 
+// Texto de detrás en pegatinas: 16 × 16 cm (4 de 8 × 8), mismo fondo que la base
+BACKS.fondo_pegatinas = [16 + 2 * BLEED, 16 + 2 * BLEED, BACKS.fondo_base[2]];
+// Pegatinas sueltas para la caja sin imprimir (16, 6 y 4 cm, con sangrado)
+BACKS.fondo_tapa16 = [16 + 2 * BLEED, 16 + 2 * BLEED, BACKS.fondo_tapa[2]];
+BACKS.fondo_oscuro6 = [6 + 2 * BLEED, 6 + 2 * BLEED, BACKS.fondo_base[2]];
+BACKS.fondo_oscuro4 = [4 + 2 * BLEED, 4 + 2 * BLEED, BACKS.fondo_base[2]];
+BACKS.fondo_papel6 = [6 + 2 * BLEED, 6 + 2 * BLEED, BACKS.fondo_papel[2]];
+BACKS.fondo_papel16x8 = [16 + 2 * BLEED, 8 + 2 * BLEED, BACKS.fondo_papel[2]];
+
 const g = new URLSearchParams(location.search).get('g') || 'jugadores';
 let out;
 // viewBox ajustado al borde exterior de la insignia (3 − 3,2/2 = 1,4): el icono visible mide justo 4 o 6 cm

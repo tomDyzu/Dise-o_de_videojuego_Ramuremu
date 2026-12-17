@@ -34,7 +34,7 @@
 
     // ---------- valoración ----------
     hitProb(ch, w, dist) {
-      if (ch.key === 'heartbeat') return 0.55;            // 1/6 + Pacto de almas
+      if (ch.key === 'heartbeat') return 0.4;             // 1/6 + Pacto de almas (3 HP por +1)
       if (!w.hitOn || (w.autoHitWithin && dist <= w.autoHitWithin)) return 1;
       return w.hitOn.length / 6;
     }
@@ -51,7 +51,6 @@
       const vestSeen = tgt.equip.vest && !(tgt.key === 'showmaker' && !g.sameTeam(src, tgt));
       if (!ignoreVest && vestSeen) d -= g.cfg.VESTS[CARD_INFO[tgt.equip.vest.kind].level];
       if (d <= 0) return 0;
-      if (tgt.key === 'baraquiel') d += CH.baraquiel.dmgTakenMod;
       if (tgt.key === 'powder') d += CH.powder.dmgTakenMod;
       if (tgt.key === 'rino') {
         const p6 = CH.rino.doubleOn.length / 6;
@@ -86,7 +85,7 @@
       const me = g.players[pid], ch = g.activeChar(pid), G = g.cfg.GRENADE;
       const card = me.hand.find(c => c.kind === 'granada');
       if (!card) return { ev: 0 };
-      const p = ch.key === 'heartbeat' ? 0.55 : 1, ally = g.duo ? g.allyChar(pid) : null;
+      const p = ch.key === 'heartbeat' ? 0.4 : 1, ally = g.duo ? g.allyChar(pid) : null;
       let best = { ev: 0 };
       for (const en of g.enemyChars(pid)) {
         if (cheb(ch, en) > G.range || !g.losClear(ch.x, ch.y, en.x, en.y, 0)) continue;
@@ -234,7 +233,7 @@
         case 'keepDice': return d.dice.filter(x => x.v >= 4).map(x => x.i);
         case 'discardDown': return this.worstCards(g, pid, d.n);
         case 'revive': return true;
-        case 'pacto': return d.hp - d.need >= 4;
+        case 'pacto': return d.hp - d.cost >= 4;
         case 'dropCell': {
           const ch = g.activeChar(pid);
           return d.cells.slice().sort((a, b) => manh(a, ch) - manh(b, ch))[0];
@@ -254,7 +253,7 @@
         // sin munición: si tengo munición del otro tipo, busco un arma que la use
         const other = w.ammo === 'light' ? 'heavy' : 'light';
         const otherWeapon = hand.some(c => CARD_INFO[c.kind].cat === 'weapon' && g.cfg.WEAPONS[c.kind].ammo === other && g.canEquip(ch, c).ok);
-        if (g.countAmmo(pid, other) >= 2 && !otherWeapon && !(ch.key === 'mauvesmog' && ch.firstWeapon)) return 'eq2';
+        if (g.countAmmo(pid, other) >= 2 && !otherWeapon && !(ch.key === 'calamity' && ch.firstWeapon)) return 'eq2';
         return 'obj2';
       }
       if (w.ammo && g.countAmmo(pid, w.ammo) < 3) return 'obj2';
@@ -287,8 +286,8 @@
         const missing = ch.maxHp - ch.hp;
         const vendas = p.hand.filter(c => c.kind === 'venda'), botis = p.hand.filter(c => c.kind === 'botiquin');
         let use = null;
-        if (ch.gladiadorActive) use = vendas[0] || botis[0];
-        else if (vendas.length && missing >= g.cfg.HEAL.venda + bonus) use = vendas[0];
+        if (ch.gladiadorActive) break;                 // Gladiador: solo revive matando
+        if (vendas.length && missing >= g.cfg.HEAL.venda + bonus) use = vendas[0];
         else if (botis.length && missing >= g.cfg.HEAL.botiquin + bonus && (botis.length >= 2 || ch.hp <= ch.maxHp / 2)) use = botis[0];
         else if (ch.key === 'baraquiel' && vendas.length >= 2) use = vendas[0];   // Bendición: daño al rival
         if (!use) break;
@@ -297,12 +296,11 @@
       // 2v2 — Orar: Baraquiel cura a su aliado
       for (let guard = 0; g.duo && guard < 6; guard++) {
         const ch = g.cur(), ally = g.allyChar(pid);
-        if (!ch || g.turn.ended || ch.key !== 'baraquiel' || !ally || ally.key === 'rino') return;
+        if (!ch || g.turn.ended || ch.key !== 'baraquiel' || !ally || !g.canBeHealed(ally)) return;
         const bonus = g.charCfg('baraquiel').healBonus, missing = ally.maxHp - ally.hp;
         const vendas = p.hand.filter(c => c.kind === 'venda'), botis = p.hand.filter(c => c.kind === 'botiquin');
         let use = null;
-        if (ally.gladiadorActive) use = vendas[0] || botis[0];
-        else if (vendas.length && missing >= g.cfg.HEAL.venda + bonus) use = vendas[0];
+        if (vendas.length && missing >= g.cfg.HEAL.venda + bonus) use = vendas[0];
         else if (botis.length >= 2 && missing >= g.cfg.HEAL.botiquin + bonus) use = botis[0];
         if (!use) return;
         await g.heal(use.uid, ally.owner); await this.pause(g);
@@ -333,11 +331,13 @@
           if (g.decks.obj.some(c => c.kind === kind)) { await g.dominio(junk.slice(0, cost).map(c => c.uid), kind); await this.pause(g); }
         }
       }
-      // 2v2 — MauveSmog pasa antes de Recarga, para no reciclar equipamiento que le sirve al aliado
-      if (g.duo && ch.key === 'mauvesmog') await this.passPhase(g, pid);
-      if (ch.key === 'mauvesmog' && !t.recarga) {
+      // 2v2 — Calamity pasa antes de Recarga, para no reciclar equipamiento que le sirve al aliado
+      if (g.duo && ch.key === 'calamity') await this.passPhase(g, pid);
+      if (ch.key === 'calamity' && !t.recarga) {
+        // Recarga: 2 equipamientos que no le sirven → 1 objeto
+        const need = g.charCfg('calamity').recargaCost;
         const junk = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq' && this.cardValue(g, pid, c) <= 1);
-        if (junk.length) { await g.recarga(junk.map(c => c.uid)); await this.pause(g); }
+        if (junk.length >= need) { await g.recarga(junk.slice(0, need).map(c => c.uid)); await this.pause(g); }
       }
       // 2v2 — ¡¡¡Sorpresa!!!: rescatar a un compañero en apuros
       if (g.duo && ch.key === 'showmaker' && g.canSorpresa(pid).ok) {
@@ -345,7 +345,7 @@
         if (ally.hp <= 6 && ch.hp >= 10 && this.threat(g, ally.owner) >= ally.hp * 0.5) { await g.sorpresa(); await this.pause(g); }
       }
     }
-    // 1 carta por turno: al compañero en el 3×3, o (MauveSmog) un equipamiento a cualquier distancia
+    // 1 carta por turno: al compañero en el 3×3, o (Calamity) un equipamiento a cualquier distancia
     async passPhase(g, pid) {
       if (!g.duo || !g.turn || g.turn.ended) return;
       if (g.canPassCard(pid).ok) {

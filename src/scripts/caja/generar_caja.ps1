@@ -10,7 +10,7 @@ if (Test-Path $psd) {
   Copy-Item $psd (Join-Path $bk ("Caja_Modern_Coliseum_" + (Get-Date -Format 'yyyyMMdd_HHmm') + '.psd'))
   Remove-Item $psd -Force -Confirm:$false
 }
-$js = "var ROOT = '" + ($src -replace '\\', '/') + "';`n" + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'caja.jsx'))
+$js = "var ROOT = '" + ($src -replace '\\', '/') + "';`n" + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'comun.jsx')) + "`n" + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'caja.jsx'))
 try { $ps = New-Object -ComObject Photoshop.Application }
 catch { throw "No puedo conectar con Photoshop ($($_.Exception.Message)). Ábrelo primero y vuelve a probar." }
 $r = $ps.DoJavaScript($js)

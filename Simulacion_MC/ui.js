@@ -128,10 +128,12 @@
         }
         case 'revive': {
           const c = g.players[pid].chars[data.char];
-          return ask({ title: t('u.reviveT', { p: P, c: c.name }), text: t('u.reviveX', { hp: CFG.REVIVE_HP }), options: [{ label: t('u.reviveYes'), value: true, primary: true }, { label: t('u.no'), value: false }] });
+          // una opción por carta con la que puede revivir (Baraquiel: botiquín o venda)
+          const opts = data.options.map((o, i) => ({ label: t('u.reviveWith', { card: g.cardLabel({ kind: o.kind }), hp: o.hp }), value: o.kind, primary: i === 0 }));
+          return ask({ title: t('u.reviveT', { p: P, c: c.name }), text: t('u.reviveX'), options: opts.concat([{ label: t('u.no'), value: false }]) });
         }
         case 'pacto':
-          return ask({ title: t('u.pactoT', { p: P, dice: data.dice.join('+'), sum: data.sum }), text: t('u.pactoX', { need: data.need, hp: data.hp, tot: data.sum + data.need }), options: [{ label: t('u.pactoYes', { need: data.need }), value: true, primary: true }, { label: t('u.pactoNo'), value: false }] });
+          return ask({ title: t('u.pactoT', { p: P, dice: data.dice.join('+'), sum: data.sum }), text: t('u.pactoX', { need: data.need, cost: data.cost, hp: data.hp, tot: data.sum + data.need }), options: [{ label: t('u.pactoYes', { cost: data.cost }), value: true, primary: true }, { label: t('u.pactoNo'), value: false }] });
         case 'dropCell':
           return ask({ title: t('u.dropCellT', { p: P }), options: data.cells.map(c => ({ label: coord(c.x, c.y), value: c })) });
       }
@@ -177,7 +179,7 @@
   async function useRecarga() {
     const p = game.players[game.turn.pid];
     const eq = p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq');
-    const uids = await ask({ title: t('u.recargaT'), multi: { items: eq.map(c => ({ label: game.cardLabel(c), value: c.uid })), min: 1, max: eq.length, cancel: true } });
+    const uids = await ask({ title: t('u.recargaT'), multi: { items: eq.map(c => ({ label: game.cardLabel(c), value: c.uid })), min: CFG.CHARACTERS.calamity.recargaCost, max: CFG.CHARACTERS.calamity.recargaCost, cancel: true } });
     if (uids) await doAct(game.recarga(uids));
   }
 
@@ -190,7 +192,7 @@
     $('#status').textContent = game.winner != null
       ? (game.winner < 0 ? t('u.drawRes') : t('u.wins', { p: game.teamName(game.winner) }))
       : (tu && cur
-        ? t('u.status', { r: game.round, p: game.players[tu.pid].name, c: cur.name, n: CFG.DROP_EVERY - ((game.round - 1) % CFG.DROP_EVERY) })
+        ? t('u.status', { r: game.round, p: game.players[tu.pid].name, c: cur.name, n: CFG.DROP_EVERY - (game.round % CFG.DROP_EVERY) })
         : t('u.statusIdle', { r: game.round || '—', map: game.map.name }));
     renderBoard();
     paintGrenadeArea();
@@ -281,16 +283,16 @@
     const sorted = p.hand.slice().sort((a, b) => (CARD_INFO[a.kind].deck + a.kind).localeCompare(CARD_INFO[b.kind].deck + b.kind));
     // 2v2: acciones con el compañero
     const ally = interactive && game.duo ? game.allyChar(pid) : null;
-    const orar = ally && cur.key === 'baraquiel' && ally.key !== 'rino';
+    const orar = ally && cur.key === 'baraquiel' && game.canBeHealed(ally);
     const canPass = interactive && game.duo ? game.canPassCard(pid) : null;
-    const canSend = interactive && game.duo && cur.key === 'mauvesmog' ? game.canSendEquip(pid) : null;
+    const canSend = interactive && game.duo && cur.key === 'calamity' ? game.canSendEquip(pid) : null;
     for (const c of sorted) {
       const info = CARD_INFO[c.kind], btns = [];
       if (interactive) {
         if (info.cat === 'heal') btns.push(h('button', { onclick: () => doAct(game.heal(c.uid)) }, t('u.heal')));
         if (info.cat === 'heal' && orar) btns.push(h('button', { onclick: () => doAct(game.heal(c.uid, ally.owner)) }, t('u.healAlly', { a: ally.name })));
         if (canPass && canPass.ok) btns.push(h('button', { title: t('u.passTitle', { a: canPass.ally.name }), onclick: () => doAct(game.passCard(c.uid)) }, t('u.passCard')));
-        // MauveSmog: si el compañero está lejos, puede pasarle equipamiento igualmente (sigue siendo 1 carta por turno)
+        // Calamity: si el compañero está lejos, puede pasarle equipamiento igualmente (sigue siendo 1 carta por turno)
         if (canSend && canSend.ok && info.deck === 'eq' && !(canPass && canPass.ok)) btns.push(h('button', { title: t('u.sendTitle', { a: canSend.ally.name }), onclick: () => doAct(game.sendEquip(c.uid)) }, t('u.sendEq')));
         if (['weapon', 'vest', 'backpack'].includes(info.cat)) {
           const can = game.canEquip(cur, c);
@@ -374,7 +376,7 @@
     const r2 = h('div', { class: 'row' });
     if (game.adjacentDrop(tu.pid) >= 0) r2.append(h('button', { class: 'primary', disabled: !can, onclick: () => doAct(game.pickupDrop()) }, t('u.pickup')));
     if (cur.key === 'showmaker') r2.append(h('button', { disabled: !can || tu.dominio || p.hand.length < CFG.CHARACTERS.showmaker.dominioCost, onclick: useDominio }, t('u.dominio')));
-    if (cur.key === 'mauvesmog') r2.append(h('button', { disabled: !can || tu.recarga || !p.hand.some(c => CARD_INFO[c.kind].deck === 'eq'), onclick: useRecarga }, t('u.recarga')));
+    if (cur.key === 'calamity') r2.append(h('button', { disabled: !can || tu.recarga || p.hand.filter(c => CARD_INFO[c.kind].deck === 'eq').length < CFG.CHARACTERS.calamity.recargaCost, onclick: useRecarga }, t('u.recarga')));
     if (game.duo && cur.key === 'showmaker') {
       const cs = game.canSorpresa(tu.pid);
       r2.append(h('button', { disabled: !can || !cs.ok, title: cs.ok ? t('u.sorpresaTitle', { a: cs.ally.name }) : cs.reason, onclick: () => doAct(game.sorpresa()) }, t('u.sorpresa')));

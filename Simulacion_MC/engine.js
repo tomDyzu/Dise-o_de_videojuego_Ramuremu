@@ -236,6 +236,8 @@
       await this.setup();
       while (this.winner == null) {
         this.startRound();
+        // El drop cae al empezar las rondas 5, 10, 15… (antes de que juegue nadie)
+        if (this.round % this.cfg.DROP_EVERY === 0) await this.spawnDrop();
         for (const pid of this.roundOrder) {
           if (this.winner != null) break;
           if (!this.activeChar(pid)) continue;
@@ -325,7 +327,6 @@
     }
 
     async endRound() {
-      if (this.round % this.cfg.DROP_EVERY === 0) await this.spawnDrop();
       this.round++;
     }
 
@@ -348,7 +349,7 @@
       const go = this.draw(pid, 'obj', plan[0]), ge = this.draw(pid, 'eq', plan[1]);
       this.log(T('l.draws', { o: go, e: ge }));
       if (ch.key === 'powder') { const n = this.draw(pid, 'obj', this.charCfg('powder').extraObj); if (n) this.log(T('l.collector1', { n })); }
-      if (ch.key === 'mauvesmog' && this.draw(pid, 'eq', this.charCfg('mauvesmog').extraEq)) this.log(T('l.arsenal'));
+      if (ch.key === 'calamity' && this.draw(pid, 'eq', this.charCfg('calamity').extraEq)) this.log(T('l.arsenal'));
       this.emit();
     }
 
@@ -598,13 +599,14 @@
       if (t.hbSuccess) return { hit: true, txt: '666↺' };
       const a = this.d6(), b = this.d6(), c = this.d6(), sum = a + b + c;
       if (sum % 6 === 0) { t.hbSuccess = true; return { hit: true, txt: `${a}+${b}+${c}=${sum}✓` }; }
-      const need = 6 - (sum % 6);
-      if (ch.hp - need >= 1) {
-        const pay = await this.decide(ch.owner, 'pacto', { dice: [a, b, c], sum, need, hp: ch.hp });
+      // Pacto de almas: cada `pactoRate` HP pagados suman +1; siempre le queda al menos 1 HP
+      const need = 6 - (sum % 6), cost = need * this.charCfg('heartbeat').pactoRate;
+      if (ch.hp - cost >= 1) {
+        const pay = await this.decide(ch.owner, 'pacto', { dice: [a, b, c], sum, need, cost, hp: ch.hp });
         if (pay) {
-          ch.hp -= need; t.hbSuccess = true;
-          this.log(T('l.pacto', { need, sum, tot: sum + need }));
-          return { hit: true, txt: `${sum}+${need}HP✓` };
+          ch.hp -= cost; t.hbSuccess = true;
+          this.log(T('l.pacto', { need, cost, sum, tot: sum + need }));
+          return { hit: true, txt: `${sum}+${need}(${cost}HP)✓` };
         }
       }
       return { hit: false, txt: `${a}+${b}+${c}=${sum}✗` };
@@ -647,8 +649,10 @@
     }
 
     // Curación recibida desde fuera (Orar, Gentileza). Devuelve lo curado.
+    // No curan: Heartbeat (Pacto de almas) ni Captain en Gladiador (solo revive matando). Rino sí recibe curación de otros.
+    canBeHealed(tgt) { return tgt.key !== 'heartbeat' && !tgt.gladiadorActive; }
     healChar(tgt, amount) {
-      if (tgt.gladiadorActive) { this.reviveGladiador(tgt, 'l.gladReviveHeal'); return 0; }
+      if (!this.canBeHealed(tgt)) return 0;
       const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + amount);
       return tgt.hp - before;
     }
@@ -660,7 +664,7 @@
       if (d <= 0) return 0;
       if (src) {
         if (src.key === 'heartbeat') { d *= CH.heartbeat.dmgMult; parts.push(T('p.condena', { n: CH.heartbeat.dmgMult })); }
-        if (src.key === 'baraquiel') { d += CH.baraquiel.dmgDealtMod; parts.push(T('p.pacifista', { n: CH.baraquiel.dmgDealtMod })); }
+        if (src.key === 'baraquiel') { d += CH.baraquiel.dmgDealtMod; parts.push(T('p.pacifista', { n: (CH.baraquiel.dmgDealtMod > 0 ? '+' : '') + CH.baraquiel.dmgDealtMod })); }
       }
       d = Math.max(0, d);
       if (d > 0 && !opts.ignoreVest && tgt.equip.vest) {
@@ -669,7 +673,6 @@
         if (tgt.key !== 'rino') { this.discardCard(tgt.equip.vest); tgt.equip.vest = null; }
       }
       if (d > 0) {
-        if (tgt.key === 'baraquiel') { d += CH.baraquiel.dmgTakenMod; parts.push(T('p.pacifista', { n: CH.baraquiel.dmgTakenMod })); }
         if (tgt.key === 'powder') { d += CH.powder.dmgTakenMod; parts.push(T('p.rebelde', { n: CH.powder.dmgTakenMod })); }
         d = Math.max(0, d);
       }
@@ -685,9 +688,9 @@
           this.log(T('l.dodge', { t: tgt.name, r, h: tgt.hp - before, parts: parts.join(' ') }));
           // Gentileza (dúo): el aliado también se cura
           const ally = this.duo ? this.allyChar(tgt.owner) : null;
-          if (ally && !ally.dead && ally.key !== 'rino') {
-            const h = this.healChar(ally, CH.lowtea.dodgeHeal);
-            if (!ally.gladiadorActive) this.log(T('l.gentileza', { a: ally.name, h }));
+          if (ally && !ally.dead && this.canBeHealed(ally)) {
+            const h = this.healChar(ally, CH.lowtea.gentilezaHeal);
+            this.log(T('l.gentileza', { a: ally.name, h }));
           }
           return 0;
         }
@@ -699,9 +702,28 @@
       this.recordDamage(src, tgt, before - tgt.hp, opts.weapon);
       this._lastWeapon = opts.weapon;
       this.log(T('l.takes', { t: tgt.name, d, b: before, a: tgt.hp, parts: parts.join(' ') }));
+      // Heartbeat — Condenación: se cura tanto como el daño final que causa (no por dañarse a sí misma)
+      if (src && src.key === 'heartbeat' && src !== tgt && !src.dead && src.hp > 0) {
+        const lost = before - tgt.hp, hb = src.hp;
+        src.hp = Math.min(src.maxHp, src.hp + lost);
+        if (src.hp > hb) this.log(T('l.condenaHeal', { c: src.name, h: src.hp - hb, hp: src.hp }));
+      }
       await this.afterHpLoss(tgt, src, before);
       if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'nocturne') await this.disfraz(tgt);
+      if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'showmaker') this.capaMagica(tgt, src, opts.weapon);
       return d;
+    }
+    // ShowMaker — Capa mágica: si recibe daño de un arma equipada de un rival y sigue vivo, tira un dado;
+    // con 4–6 le roba esa arma (va a su mano). No cuenta la granada ni la Bendición (no son armas equipadas).
+    capaMagica(sm, src, wkind) {
+      if (!src || src === sm || this.sameTeam(src, sm) || this.winner != null) return;
+      const wc = src.equip.weapon;
+      if (!wc || wc.kind !== wkind) return;
+      const r = this.d6(), wn = wName(wc.kind, this.cfg);
+      if (!this.charCfg('showmaker').capaOn.includes(r)) { this.log(T('l.capaFail', { c: sm.name, r })); return; }
+      src.equip.weapon = null;
+      this.players[sm.owner].hand.push(wc);
+      this.log(T('l.capaOk', { c: sm.name, r, w: wn, t: src.name }));
     }
     // Las estadísticas solo cuentan el daño a rivales (no el fuego amigo)
     recordDamage(src, tgt, amount, weapon) {
@@ -745,13 +767,20 @@
         return;
       }
       const owner = this.players[tgt.owner];
-      if (tgt.key !== 'captain' && owner.hand.some(c => c.kind === 'botiquin')) {
-        const yes = await this.decide(owner.id, 'revive', { char: tgt.key });
-        if (yes) {
-          const card = owner.hand.find(c => c.kind === 'botiquin');
+      // Revivir: botiquín (2 HP). Baraquiel (Pureza): botiquín 6 HP o venda 4 HP. Captain y Heartbeat no pueden.
+      const opts = [];
+      if (tgt.key !== 'captain' && tgt.key !== 'heartbeat') {
+        const pz = tgt.key === 'baraquiel' ? this.charCfg('baraquiel').revive : { botiquin: this.cfg.REVIVE_HP };
+        for (const kind of ['botiquin', 'venda']) if (pz[kind] && owner.hand.some(c => c.kind === kind)) opts.push({ kind, hp: pz[kind] });
+      }
+      if (opts.length) {
+        let ans = await this.decide(owner.id, 'revive', { char: tgt.key, options: opts });
+        const pick = ans === true ? opts[0] : opts.find(o => o.kind === ans);
+        if (pick) {
+          const card = owner.hand.find(c => c.kind === pick.kind);
           this.discardCard(this.takeFromHand(owner.id, card.uid));
-          tgt.hp = Math.min(tgt.maxHp, this.cfg.REVIVE_HP);
-          this.log(T('l.revive', { c: tgt.name, hp: tgt.hp }));
+          tgt.hp = Math.min(tgt.maxHp, pick.hp);
+          this.log(T('l.revive', { c: tgt.name, card: this.cardLabel(card), hp: tgt.hp }));
           return;
         }
       }
@@ -827,8 +856,7 @@
       this.log(T('l.deploy', { p: p.name, c: ch.name, cell: coord(c.x, c.y) }));
       if (key === 'baraquiel') this.searchDeck(pid, 'obj', 'botiquin');
       if (key === 'nocturne') this.searchDeck(pid, 'eq', 'daga');
-      if (key === 'powder') { this.searchDeck(pid, 'obj', 'granada'); this.setOrder(pid, 'first'); this.log(T('l.rebelde')); }
-      if (key === 'captain') { this.setOrder(pid, 'last'); this.log(T('l.vision')); }
+      if (key === 'powder') this.searchDeck(pid, 'obj', 'granada');
       this.emit();
     }
 
@@ -846,19 +874,15 @@
           if (targetPid !== this.allyPid(pid)) return fail('e.noAlly');
           tgt = this.allyChar(pid);
           if (!tgt) return fail('e.noAlly');
-          if (tgt.key === 'rino') return fail('e.rinoHeal');
-        } else {
-          if (ch.key === 'rino') return fail('e.rinoHeal');
-        }
+        } else if (ch.key === 'rino') return fail('e.rinoHeal');   // Corazón de acero: tampoco usa curaciones
+        if (tgt.key === 'heartbeat') return fail('e.hbHeal');
+        if (tgt.gladiadorActive) return fail('e.gladHeal');
         this.discardCard(this.takeFromHand(pid, uid));
         const amount = this.cfg.HEAL[card.kind] + (ch.key === 'baraquiel' ? CH.baraquiel.healBonus : 0);
         this.stats.heals[pid]++;
-        if (tgt.gladiadorActive) this.reviveGladiador(tgt, 'l.gladReviveHeal');
-        else {
-          const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + amount);
-          if (tgt === ch) this.log(T('l.heal', { c: ch.name, card: this.cardLabel(card), b: before, a: ch.hp }));
-          else this.log(T('l.healAlly', { c: ch.name, card: this.cardLabel(card), t: tgt.name, b: before, a: tgt.hp }));
-        }
+        const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + amount);
+        if (tgt === ch) this.log(T('l.heal', { c: ch.name, card: this.cardLabel(card), b: before, a: ch.hp }));
+        else this.log(T('l.healAlly', { c: ch.name, card: this.cardLabel(card), t: tgt.name, b: before, a: tgt.hp }));
         if (ch.key === 'baraquiel') {
           for (const e of this.enemyChars(pid)) {
             if (this.winner != null) break;
@@ -872,11 +896,12 @@
       if (info.cat === 'weapon') {
         if (ch.key === 'nocturne' && card.kind !== 'daga') return fail('e.nocWeapon');
         if (ch.key === 'rino' && card.kind === 'daga') return fail('e.rinoDaga');
-        if (ch.key === 'mauvesmog' && ch.firstWeapon && ch.firstWeapon !== card.kind) return fail('e.eagleLoyal');
+        if (ch.key === 'calamity' && ch.firstWeapon && ch.firstWeapon !== card.kind) return fail('e.eagleLoyal');
         return { ok: true, slot: 'weapon' };
       }
       if (info.cat === 'vest') {
         if (ch.key === 'lowtea' && info.level === 1) return fail('e.clasista');
+        if (ch.key === 'powder') return fail('e.powderVest');   // Rebelde
         return { ok: true, slot: 'vest' };
       }
       if (info.cat === 'backpack') {
@@ -897,7 +922,7 @@
         const old = ch.equip[can.slot];
         if (old) this.discardCard(old);
         ch.equip[can.slot] = card;
-        if (ch.key === 'mauvesmog' && can.slot === 'weapon' && !ch.firstWeapon) ch.firstWeapon = card.kind;
+        if (ch.key === 'calamity' && can.slot === 'weapon' && !ch.firstWeapon) ch.firstWeapon = card.kind;
         // ShowMaker — Secreto: lo que equipa no se anuncia (lo reemplazado sí, porque se descarta)
         const label = ch.key === 'showmaker' ? T('l.hiddenCard') : this.cardLabel(card);
         this.log(old ? T('l.equipSwap', { c: ch.name, card: label, old: this.cardLabel(old) }) : T('l.equip', { c: ch.name, card: label }));
@@ -927,12 +952,13 @@
     recarga(uids) {
       return this.act(async () => {
         const pid = this.turn.pid, ch = this.cur(), p = this.players[pid];
-        if (ch.key !== 'mauvesmog') return fail('e.onlyEagle');
+        if (ch.key !== 'calamity') return fail('e.onlyEagle');
         if (this.turn.recarga) return fail('e.recargaUsed');
         const cards = (uids || []).map(u => p.hand.find(c => c.uid === u)).filter(Boolean);
-        if (!cards.length || cards.some(c => CARD_INFO[c.kind].deck !== 'eq')) return fail('e.chooseEq');
+        const RC = this.charCfg('calamity');
+        if (cards.length !== RC.recargaCost || new Set(cards).size !== cards.length || cards.some(c => CARD_INFO[c.kind].deck !== 'eq')) return fail('e.recargaN', { n: RC.recargaCost });
         for (const c of cards) this.discardCard(this.takeFromHand(pid, c.uid));
-        const n = this.draw(pid, 'obj', cards.length);
+        const n = this.draw(pid, 'obj', RC.recargaDraw);
         this.turn.recarga = true;
         this.log(T('l.recarga', { n: cards.length, m: n }));
       });
@@ -960,13 +986,13 @@
         this.log(T('l.passCard', { c: ch.name, a: can.ally.name }));
       });
     }
-    // MauveSmog — Experiencia madura: su pase de carta puede ser un equipamiento a cualquier distancia.
+    // Calamity — Experiencia madura: su pase de carta puede ser un equipamiento a cualquier distancia.
     // Sigue siendo el único pase del turno (comparte el límite de 1 carta por turno).
     canSendEquip(pid) {
       if (pid == null) pid = this.turn ? this.turn.pid : 0;
       const ch = this.activeChar(pid);
       if (!this.duo) return fail('e.only2v2');
-      if (!ch || ch.key !== 'mauvesmog') return fail('e.onlyEagle');
+      if (!ch || ch.key !== 'calamity') return fail('e.onlyEagle');
       if (this.turn && this.turn.passCard) return fail('e.passUsed');
       const ally = this.allyChar(pid);
       if (!ally) return fail('e.noAlly');

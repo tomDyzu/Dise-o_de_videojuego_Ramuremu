@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modern Coliseum — Maqueta de la caja</title>
+<!-- Maqueta 3D de la caja de 25 × 25 × 7,5 cm. Escala: 1 cm = 24 px.
+     mockup.html?v=impresa    tapa y laterales impresos enteros (src/Export/Caja/Caja_*.png)
+     mockup.html?v=pegatinas  caja negra sin imprimir con todo en pegatinas de 16, 8, 6 y 4 cm
+     Izquierda: la caja de frente. Derecha: dada la vuelta (detrás, 4 pegatinas de 8 × 8).
+     Lo captura generar_mockup.ps1 con Microsoft Edge. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 2400px; height: 1300px; font-family: Bahnschrift, 'Segoe UI', sans-serif;
+         background: radial-gradient(ellipse at 50% 35%, #f4f5f7 0%, #dfe2e6 55%, #c9cdd3 100%); overflow: hidden; }
+  .scene { position: absolute; top: 0; width: 1200px; height: 1300px; perspective: 3200px; perspective-origin: 50% 30%; }
+  .shadow { position: absolute; left: 50%; top: 830px; width: 900px; height: 230px; transform: translateX(-50%);
+            background: radial-gradient(ellipse at center, rgba(0,0,0,.42) 0%, rgba(0,0,0,.18) 45%, transparent 70%); filter: blur(14px); }
+  .box { position: absolute; left: 50%; top: 600px; width: 0; height: 0; transform-style: preserve-3d; }
+  .f { position: absolute; backface-visibility: hidden; background: #111418 no-repeat center; overflow: hidden;
+       box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .f.printed { background-size: 102.4% 102.4%; }
+  .f.side.printed { background-size: 102.4% 108%; }
+  .f .grain { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.014) 0 2px, transparent 2px 5px); }
+  .f .light { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  /* la sombra sigue el contorno (las pegatinas sin fondo no tienen borde cuadrado) */
+  .stk { position: absolute; background-size: 100% 100%; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+  .cap { position: absolute; top: 1110px; width: 1200px; text-align: center; color: #2b3138; }
+  .cap b { display: block; font-size: 34px; letter-spacing: 2px; }
+  .cap span { display: block; font-size: 22px; color: #5a636d; margin-top: 8px; }
+  .title { position: absolute; top: 46px; width: 2400px; text-align: center; font-size: 30px; letter-spacing: 6px; color: #3b434c; font-weight: 700; }
+</style>
+</head>
+<body>
+<script>
+const CM = 24, S = 25, D = 7.5;
+const v = new URLSearchParams(location.search).get('v') || 'impresa';
+const E = '../../Export/Caja/', P = E + 'Pegatinas_base/', L = E + 'Pegatinas_sueltas/', I = E + 'Caja/graficos/';
+
+// Pegatinas: [imagen, x, y, lado] en cm dentro de la cara
+const BACK = [[P + 'Pegatina_1_El_programa.png', 4.5, 4.5, 8], [P + 'Pegatina_2_Tu_eliges.png', 12.5, 4.5, 8],
+              [P + 'Pegatina_3_Que_te_espera.png', 4.5, 12.5, 8], [P + 'Pegatina_4_Contenido.png', 12.5, 12.5, 8]];
+const FACES = v === 'pegatinas' ? {
+  top:    { stk: [[L + 'Logo_16x16_parte_1_arriba_izquierda.png', 4.5, 1.6, 8], [L + 'Logo_16x16_parte_2_arriba_derecha.png', 12.5, 1.6, 8],
+                  [L + 'Logo_16x16_parte_3_abajo_izquierda.png', 4.5, 9.6, 8], [L + 'Logo_16x16_parte_4_abajo_derecha.png', 12.5, 9.6, 8],
+[L + 'Ramuremu_4x4.png', 3.9, 19.3, 4], [I + 'jugadores.png', 8.3, 19.3, 4],
+                  [I + 'edad.png', 12.7, 19.3, 4], [I + 'duracion.png', 17.1, 19.3, 4]] },
+  front:  { stk: [[L + 'Logo_6x6.png', 1.5, 0.75, 6], [I + 'jugadores.png', 9.6, 1.75, 4], [I + 'edad.png', 14.4, 1.75, 4], [I + 'duracion.png', 19.2, 1.75, 4]] },
+  right:  { stk: [[L + 'XuanXi_6x6.png', 9.5, 0.75, 6]] },
+  back:   { stk: [[I + 'aviso.png', 5, 1.75, 4], [L + 'Ramuremu_4x4.png', 16, 1.75, 4]] },
+  left:   { stk: [[L + 'Logo_6x6.png', 9.5, 0.75, 6]] },
+  // detrás: texto 16 × 16 arriba y el documento 16 × 8 (2 pegatinas de 8 × 8) debajo
+  bottom: { stk: BACK.map(([s, x, y, z]) => [s, x, y - 4, z]).concat(
+            [[L + 'Documento_1_izquierda.png', 4.5, 16.5, 8], [L + 'Documento_2_derecha.png', 12.5, 16.5, 8]]) },
+} : {
+  top:    { img: E + 'Caja_1_Tapa.png' },
+  front:  { img: E + 'Caja_3_Lateral_1.png' },
+  right:  { img: E + 'Caja_4_Lateral_2.png' },
+  back:   { img: E + 'Caja_5_Lateral_3.png' },
+  left:   { img: E + 'Caja_6_Lateral_4.png' },
+  bottom: { stk: BACK },
+};
+// Posición de cada cara en 3D y luz (desde arriba a la izquierda)
+const GEO = {
+  top:    [S, S, `rotateX(90deg) translateZ(${D * CM / 2}px)`, 'linear-gradient(160deg, rgba(255,255,255,.10), transparent 45%, rgba(0,0,0,.10))'],
+  bottom: [S, S, `rotateX(-90deg) translateZ(${D * CM / 2}px)`, 'linear-gradient(160deg, rgba(255,255,255,.07), transparent 45%, rgba(0,0,0,.12))'],
+  front:  [S, D, `translateZ(${S * CM / 2}px)`, 'rgba(0,0,0,.12)'],
+  back:   [S, D, `rotateY(180deg) translateZ(${S * CM / 2}px)`, 'rgba(0,0,0,.30)'],
+  right:  [S, D, `rotateY(90deg) translateZ(${S * CM / 2}px)`, 'rgba(0,0,0,.34)'],
+  left:   [S, D, `rotateY(-90deg) translateZ(${S * CM / 2}px)`, 'rgba(0,0,0,.34)'],
+};
+function face(k) {
+  const [w, h, tr, light] = GEO[k], f = FACES[k];
+  const cls = 'f' + (h === D ? ' side' : '') + (f.img ? ' printed' : '');
+  const bg = f.img ? `background-image:url(${f.img});` : '';
+  const stk = (f.stk || []).map(([src, x, y, s]) =>
+    `<div class="stk" style="left:${x * CM}px;top:${y * CM}px;width:${s * CM}px;height:${s * CM}px;background-image:url(${src})"></div>`).join('');
+  // la base se ve con la caja dada la vuelta: sus pegatinas se giran 180° para que se lean bien
+  const wrap = k === 'bottom' ? `<div style="position:absolute;inset:0;transform:rotate(180deg)">${stk}</div>` : stk;
+  return `<div class="${cls}" style="width:${w * CM}px;height:${h * CM}px;left:${-w * CM / 2}px;top:${-h * CM / 2}px;transform:${tr};${bg}">` +
+         (f.img ? '' : '<div class="grain"></div>') + wrap + `<div class="light" style="background:${light}"></div></div>`;
+}
+const box = Object.keys(GEO).map(face).join('');
+const sub = v === 'pegatinas'
+  ? ['Caja negra sin imprimir: logo de 16 × 16 cm y pegatinas de 6 y 4 cm, sin fondo', 'Texto (4 de 8 × 8) y documento filtrado (2 de 8 × 8 = 16 × 8)']
+  : ['Tapa con logo e iconos · lateral 1 (información) · lateral 2 (XuanXi Media)', 'Base en negro mate con las 4 pegatinas de 8 × 8 cm (16 × 16 cm en total)'];
+document.body.innerHTML = `
+  <div class="title">MODERN COLISEUM · CAJA 25 × 25 × 7,5 CM · ${v === 'pegatinas' ? 'TODO EN PEGATINAS' : 'TAPA Y LATERALES IMPRESOS'}</div>
+  <div class="scene" style="left:0"><div class="shadow"></div>
+    <div class="box" style="transform:rotateX(-27deg) rotateY(-36deg)">${box}</div>
+    <div class="cap"><b>DELANTE</b><span>${sub[0]}</span></div></div>
+  <div class="scene" style="left:1200px"><div class="shadow"></div>
+    <div class="box" style="transform:rotateX(-27deg) rotateY(-36deg) rotateZ(180deg)">${box}</div>
+    <div class="cap"><b>DETRÁS (CAJA DADA LA VUELTA)</b><span>${sub[1]}</span></div></div>`;
+</script>
+</body>
+</html>

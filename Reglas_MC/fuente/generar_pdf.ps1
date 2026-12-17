@@ -1,4 +1,4 @@
-# Genera los PDF a partir de los HTML de esta carpeta, con Microsoft Edge.
+﻿# Genera los PDF a partir de los HTML de esta carpeta, con Microsoft Edge.
 # Uso: clic derecho > "Ejecutar con PowerShell", o en una terminal:  powershell -File generar_pdf.ps1
 # Componentes, Personajes y la referencia rápida del manual leen config.js y maps.js del simulador:
 # si cambias el equilibrio, vuelve a ejecutarlo.
@@ -11,8 +11,7 @@ $profile = Join-Path $env:TEMP 'mc_pdf_edge'
 $docs = @(
   @('manual.html', '', 'Manual_Modern_Coliseum.pdf'),
   @('manual.html', '?modo=imprimir', 'Manual_Modern_Coliseum_IMPRIMIR.pdf'),
-  @('componentes.html', '', 'Componentes_Modern_Coliseum.pdf'),
-  @('personajes.html', '', 'Personajes_Modern_Coliseum.pdf')
+  @('componentes.html', '', 'Componentes_Modern_Coliseum.pdf')
 )
 foreach ($doc in $docs) {
   $html = Join-Path $src $doc[0]; $pdf = Join-Path $out $doc[2]

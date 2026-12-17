@@ -24,7 +24,7 @@
     return s;
   }
   // Equipos fijos: 3 personajes por jugador en 1v1; 4 por equipo en 2v2 (2 primeros = A1/B1, 2 últimos = A2/B2)
-  const DEF = { A: ['captain', 'rino', 'mauvesmog', 'baraquiel'], B: ['powder', 'lowtea', 'nocturne', 'showmaker'] };
+  const DEF = { A: ['captain', 'rino', 'calamity', 'baraquiel'], B: ['powder', 'lowtea', 'nocturne', 'showmaker'] };
   function buildTeams() {
     const duo = $('#mode').value === '2v2', n = duo ? 4 : 3;
     for (const T of ['A', 'B']) {

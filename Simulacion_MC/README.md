@@ -57,7 +57,7 @@ Arriba a la derecha de las dos páginas hay un selector **Idioma / 语言**. La 
 - Jugadores **A1, B1, A2, B2** (en ese orden de turno). Las fichas llevan una etiqueta con el jugador; el color es el del equipo.
 - Si hay dos rivales a tiro, aparece un desplegable para elegir **objetivo**.
 - **Pasar:** botón en cada carta cuando tu compañero está en tu 3×3 (1 carta por turno, no acaba el turno).
-- Habilidades de dúo: **Curar a…** (Baraquiel, Orar), **Enviar** en las cartas de equipamiento cuando el compañero está lejos (MauveSmog, Experiencia madura; cuenta como el pase del turno), botón **¡¡¡Sorpresa!!!** (ShowMaker). Gentileza (LowTea) es automática.
+- Habilidades de dúo: **Curar a…** (Baraquiel, Orar), **Enviar** en las cartas de equipamiento cuando el compañero está lejos (Calamity, Experiencia madura; cuenta como el pase del turno), botón **¡¡¡Sorpresa!!!** (ShowMaker). Gentileza (LowTea) es automática.
 - Simulador con equipos fijos: 4 personajes por equipo; los 2 primeros son de A1/B1 y los 2 últimos de A2/B2.
 
 ## Interpretaciones de reglas (revisar)
@@ -67,42 +67,43 @@ Acordadas contigo:
 - Mazos, chalecos (−2/−4/−6) y mochilas (+2/+3/+5) según el PDF de componentes.
 - Ventanas: bloquean movimiento, no disparos. Máximo 2 drops en el tablero.
 - AWM: alcance infinito, pero no puede disparar si el rival está dentro de su 5×5. Atraviesa 1 pared.
-- Granada: necesita línea de tiro hasta la casilla destino; las paredes cortan la explosión.
+- Granada: necesita línea de tiro hasta la casilla destino; las paredes cortan la explosión. El chaleco la reduce y se gasta, como con un disparo.
 - Al cambiar de equipo, el anterior va al descarte. Drop: se recoge desde una casilla adyacente (no diagonal).
-- Personajes según el PDF de personajes actualizado (2026-12-16): Eagle pasa a llamarse **MauveSmog** (16 HP); Nocturne 16 HP; LowTea 12 HP; ShowMaker 20 HP y Dominio cuesta 2 cartas; Baraquiel recibe +1; Powder recibe +1 y roba 2 objetos extra; Rino: con 6 el daño ×2, si no −2; Heartbeat ya puede curarse (el PDF nuevo no lo prohíbe).
-- Heartbeat: 3 dados por disparo, acierta con suma múltiplo de 6; un acierto vale para el resto del turno; Pacto de almas paga la diferencia en HP.
-- Orden del daño: impactos → atacante (Heartbeat ×2, Baraquiel −2) → chaleco → defensor (Baraquiel +1, Powder +1, Rino: 6 = ×2, si no −2) → esquiva de LowTea.
+- Personajes según el PDF de personajes versión (2) (2026-12-17): Eagle → MauveSmog → **Calamity** (哑酗, 16 HP); Nocturne 20 HP; LowTea 16 HP, esquiva solo con 6 y Gentileza +3; ShowMaker 20 HP y Dominio cuesta 2 cartas; Baraquiel ya no recibe daño extra (Pacifista solo −2 al causado) y puede revivir con venda (4 HP) o botiquín (6 HP); Powder recibe +1 y roba 1 objeto extra; Rino: con 6 el daño ×2, si no −1; Heartbeat 16 HP, no puede curarse ni revivir y se cura con Condenación; Captain 16 HP y solo revive el Gladiador matando. ShowMaker tiene Capa mágica (roba el arma con 4–6). Calamity: Recarga = 2 equipamientos → 1 objeto. Powder 20 HP y no puede equipar chalecos. Daga normal: 4 de daño (Nocturne sigue con 8). Ya nadie cambia su carta de orden al entrar.
+- Botiquín: cura 4 (venda 2).
+- Heartbeat: 3 dados por disparo, acierta con suma múltiplo de 6; un acierto vale para el resto del turno; Pacto de almas: cada 3 HP pagados suman +1 a la suma (siempre le queda al menos 1 HP). Condenación: se cura tanto como el daño final que hace a otros (no por dañarse con su propia granada).
+- Orden del daño: impactos → atacante (Heartbeat ×2, Baraquiel −2) → chaleco → defensor (Powder +1, Rino: 6 = ×2, si no −1) → esquiva de LowTea.
 
 Decididas por mí (dímelo si alguna está mal):
 - La línea de tiro que solo roza la esquina de una pared no se bloquea. Los personajes no bloquean la línea de tiro.
 - Las granadas también dañan al que las lanza si está en el área (`GRENADE.selfDamage` en `config.js`).
 - El chaleco solo se gasta si llega algún daño (si fallas todas las balas, no se gasta).
-- Baraquiel +1 / Powder +1 / Atlas de Rino / esquiva de LowTea solo se aplican si queda daño tras el chaleco.
+- Powder +1 / Atlas de Rino / esquiva de LowTea solo se aplican si queda daño tras el chaleco.
 - ShowMaker (Secreto): «sus armas se gastan al usarlas una vez» = cada ataque dispara las balas normales del arma y después el arma se descarta. Su equipo se ve como «equipo oculto» en la pantalla salvo en su turno, y el registro no dice qué equipa; los bots rivales no cuentan su chaleco.
+- ShowMaker (Capa mágica): se activa con el daño de un arma equipada de un rival (no con granadas, la Bendición ni fuego amigo) si ShowMaker sigue vivo. La tirada es automática (no tiene coste) y el arma robada va a su mano: la puede equipar en su turno.
 - LowTea (Mano oculta): sin límite por turno, pero cada uso gasta un dado guardado (ya no sirve para moverse ni se puede volver a guardar). Su valor va a su otro dado (si no lo ha usado) o a un dado de un rival: de un rival que aún no ha jugado en la ronda, cualquiera de sus 2 dados; de uno que ya ha jugado, los que se ha guardado. Rino no usa dados, así que no se le puede cambiar.
-- MauveSmog (Lealtad): solo puede usar armas del mismo tipo que la primera que equipe.
+- Calamity (Lealtad): solo puede usar armas del mismo tipo que la primera que equipe.
 - El robo de la ronda se hace al empezar el turno de cada jugador (mismo efecto que hacerlo todos antes).
-- Powder (Coleccionista) y MauveSmog (Arsenal) roban sus cartas extra automáticamente.
+- Powder (Coleccionista) y Calamity (Arsenal) roban sus cartas extra automáticamente. Recarga de Calamity: exactamente 2 equipamientos → 1 objeto, 1 vez por turno.
 - Powder: sin límite de granadas por turno, porque lanzarlas no acaba su turno (disparar sí).
-- Los cambios de orden de Captain y Powder se aplican desde la ronda siguiente.
-- Revivir con botiquín deja a 2 HP y no activa la Bendición de Baraquiel.
+- Revivir con botiquín deja a 2 HP (Baraquiel: 6 HP, o 4 HP con venda) y no activa la Bendición de Baraquiel. Captain y Heartbeat no pueden revivir con cartas.
 - Gladiador: si Captain llega a 0 HP en su propio turno, aguanta hasta el final de su siguiente turno.
-- El drop cae en la casilla libre más cercana (distancia en pasos) al personaje con menos HP; empate al azar. Cae al terminar las rondas 5, 10, 15…
+- El drop cae en la casilla libre más cercana (distancia en pasos) al personaje con menos HP; empate al azar. Cae al empezar las rondas 5, 10, 15… (antes de que juegue nadie).
 - Quien elige personaje en segundo lugar decide si juega primero o segundo.
 
 Reglas del 2 vs 2 (manual, pág. 2, y PDF de personajes):
 - Cada equipo elige 4 personajes en orden A, B, B, A, A, B, B, A; cada jugador lleva 2. Orden de turno A1, B1, A2, B2. Cada equipo sale por su lado del mapa (spawns A o B).
 - Pasar cartas: compañero dentro de tu 3×3, 1 carta por turno, nunca una equipada, no acaba el turno; si se pasa del límite, descarta al final de **su** turno.
 - Fuego amigo: las granadas dañan al compañero. Gana el equipo que elimina los 4 personajes rivales.
-- Habilidades de dúo (solo 2v2): Orar (Baraquiel), Gentileza (LowTea), ¡¡¡Sorpresa!!! (ShowMaker), Experiencia madura (MauveSmog).
-- Experiencia madura (MauveSmog): su pase puede ser un equipamiento a cualquier distancia, pero sigue siendo 1 sola carta por turno en total (confirmado contigo).
+- Habilidades de dúo (solo 2v2): Orar (Baraquiel), Gentileza (LowTea), ¡¡¡Sorpresa!!! (ShowMaker), Experiencia madura (Calamity).
+- Experiencia madura (Calamity): su pase puede ser un equipamiento a cualquier distancia, pero sigue siendo 1 sola carta por turno en total (confirmado contigo).
 
 Decididas por mí para el 2 vs 2 (dímelo si alguna está mal):
 - Los disparos solo pueden apuntar a rivales; el fuego amigo es solo de granadas.
 - En el draft, el equipo elige en conjunto: el programa pregunta cada elección por turnos a A1 y A2 (o B1 y B2). Después, A1 / B1 decide qué 2 personajes lleva; los otros 2 son de su compañero.
 - El equipo que elige en segundo lugar decide si su equipo juega primero.
 - Cuando un jugador se queda sin personajes (pero su compañero sigue vivo), se salta sus turnos y su mano vuelve a los mazos.
-- Orar: la curación al aliado también lleva el +2 y la Bendición (−1 HP a todos los rivales). No se puede curar a Rino (Corazón de acero); a Heartbeat sí.
-- Gentileza: el aliado se cura +5 aunque esté lejos (solo si está en el tablero y no es Rino). Si el aliado es Captain con Gladiador activo, cuenta como curarse y revive con 10.
+- Orar: la curación al aliado también lleva el +2 y la Bendición (−1 HP a todos los rivales). Rino sí puede recibir curación (Corazón de acero solo le prohíbe usar cartas de curación); no se puede curar a Heartbeat (Pacto de almas) ni a Captain con Gladiador activo.
+- Gentileza: el aliado se cura +3 aunque esté lejos (solo si está en el tablero y puede curarse: no Heartbeat ni Captain en Gladiador; Rino sí).
 - ¡¡¡Sorpresa!!!: solo con el compañero en el tablero, a cualquier distancia.
 - Las estadísticas de daño y bajas solo cuentan lo hecho a rivales; matar a un aliado (granada) sí da a Powder sus 5 objetos (Coleccionista), pero no activa Héroe de Captain.
