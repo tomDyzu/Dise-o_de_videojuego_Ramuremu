@@ -1,0 +1,399 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Heartbeat</title>
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}svg{display:block}</style></head>
+<body>
+<!-- Arte de Heartbeat (1360x1860 px = lienzo de Carta_art_characters.psd).
+     ?capa=<nombre> dibuja solo esa capa (fondo transparente); sin parámetro, todas.
+     ?fondo=claro|oscuro añade un fondo para revisar. -->
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="1360" height="1860" viewBox="0 0 1360 1860"></svg>
+<script>
+const q = new URLSearchParams(location.search);
+const CAPA = q.get('capa'), FONDO = q.get('fondo');
+const W = 1360, H = 1860;
+
+const C = {
+  line: '#140a0b',
+  coat: '#1d1c22', coatS: '#0e0d11', coatH: '#383743', coatHH: '#55545f',
+  lining: '#6e0f1a', liningH: '#a11d2a',
+  skin: '#93473a', skinS: '#6c2d25', skinD: '#481a15', skinH: '#b86a5b',
+  mask: '#51161a', maskD: '#230709', maskH: '#94403c',
+  hair: '#1c0e11', hairH: '#4a2530',
+  red: '#d11a30', tat: '#120607', claw: '#0f0808', bone: '#efe5d3', metal: '#c4c3cc'
+};
+
+// ---------- geometría compartida ----------
+// Abertura de la capucha (cara + escote en V del abrigo)
+// (capucha ajustada a la cabeza: solo un poco más ancha que la máscara)
+const O = 'M680 368 C780 368 850 420 858 515 C866 610 858 700 828 790 C808 850 800 900 792 960 L680 1150 L568 960 C560 900 552 850 532 790 C502 700 494 610 502 515 C510 420 580 368 680 368 Z';
+const HOOD = 'M680 298 C800 298 880 352 906 452 C930 552 928 680 912 800 C940 860 980 910 1000 960 C920 995 800 1030 735 1048 L625 1048 C560 1030 440 995 360 960 C380 910 420 860 448 800 C432 680 430 552 454 452 C480 352 560 298 680 298 Z';
+const COAT = 'M520 930 C420 935 300 960 250 1010 C205 1060 192 1200 186 1420 L1174 1420 C1168 1200 1155 1060 1110 1010 C1060 960 940 935 840 930 Z';
+const NECK = 'M624 770 C628 840 620 895 596 930 L764 930 C740 895 732 840 736 770 Z';
+const MASK = 'M520 470 C516 600 534 690 594 780 C632 836 660 860 680 864 C700 860 728 836 766 780 C826 690 844 600 840 470 C800 440 740 430 680 430 C620 430 560 440 520 470 Z';
+const MIR = 'translate(1360 0) scale(-1 1)';
+
+// ---------- utilidades ----------
+const P = (x, y) => ({ x, y });
+const add = (a, b) => P(a.x + b.x, a.y + b.y), sub = (a, b) => P(a.x - b.x, a.y - b.y);
+const mul = (a, k) => P(a.x * k, a.y * k), len = a => Math.hypot(a.x, a.y);
+const nrm = a => mul(a, 1 / len(a)), perp = a => P(-a.y, a.x);
+const f = n => Math.round(n * 10) / 10, pt = a => f(a.x) + ' ' + f(a.y);
+const qb = (p0, c, p2, t) => P((1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * c.x + t * t * p2.x, (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * c.y + t * t * p2.y);
+
+// Pico afilado (tatuajes tribales): base en b, apunta en ángulo a (grados), largo l, ancho w, curva k
+function spike(b, a, l, w, k = 0.25) {
+  const d = P(Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)), p = perp(d);
+  const t = add(b, mul(d, l)), b1 = add(b, mul(p, w / 2)), b2 = sub(b, mul(p, w / 2));
+  const c1 = add(add(b, mul(d, l * 0.55)), mul(p, w * (0.35 + k))), c2 = add(add(b, mul(d, l * 0.5)), mul(p, -w * 0.15 + w * k));
+  return `M${pt(b1)} Q${pt(c1)} ${pt(t)} Q${pt(c2)} ${pt(b2)} Z`;
+}
+// Corazón (centro c, tamaño s)
+function heart(c, s) {
+  const x = c.x, y = c.y;
+  return `M${f(x)} ${f(y + s * 0.95)} C${f(x - s * 0.15)} ${f(y + s * 0.7)} ${f(x - s)} ${f(y + s * 0.25)} ${f(x - s)} ${f(y - s * 0.25)} ` +
+    `C${f(x - s)} ${f(y - s * 0.75)} ${f(x - s * 0.35)} ${f(y - s * 0.85)} ${f(x)} ${f(y - s * 0.4)} ` +
+    `C${f(x + s * 0.35)} ${f(y - s * 0.85)} ${f(x + s)} ${f(y - s * 0.75)} ${f(x + s)} ${f(y - s * 0.25)} ` +
+    `C${f(x + s)} ${f(y + s * 0.25)} ${f(x + s * 0.15)} ${f(y + s * 0.7)} ${f(x)} ${f(y + s * 0.95)} Z`;
+}
+// Línea de electrocardiograma
+function ecg(x0, x1, y, h) {
+  const m = (x0 + x1) / 2;
+  return `M${x0} ${y} L${m - 60} ${y} L${m - 50} ${y - h * 0.25} L${m - 40} ${y + h * 0.2} L${m - 28} ${y} L${m - 18} ${y - h} L${m - 4} ${y + h * 0.75} L${m + 8} ${y - h * 0.35} L${m + 16} ${y} L${m + 34} ${y} L${m + 42} ${y - h * 0.22} L${m + 52} ${y} L${x1} ${y}`;
+}
+
+// ---------- defs ----------
+const DEFS = `
+<filter id="b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="b5" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="b10" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="b18" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
+<filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="cO"><path d="${O}"/></clipPath>
+<clipPath id="cHood"><path d="${HOOD}"/></clipPath>
+<clipPath id="cCoat"><path d="${COAT}"/></clipPath>
+<clipPath id="cMask"><path d="${MASK}"/></clipPath>
+<clipPath id="cSkin" clip-path="url(#cO)"><path d="${NECK}"/><rect x="400" y="926" width="560" height="300"/></clipPath>
+<linearGradient id="gMask" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.mask}"/><stop offset="1" stop-color="${C.maskD}"/></linearGradient>
+<linearGradient id="gHorn" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#5c1a18"/><stop offset="0.6" stop-color="#2b0b0b"/><stop offset="1" stop-color="#0d0505"/></linearGradient>
+<linearGradient id="gClaw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1416"/><stop offset="0.45" stop-color="${C.claw}"/><stop offset="1" stop-color="#050303"/></linearGradient>
+<linearGradient id="gLining" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.liningH}"/><stop offset="0.5" stop-color="${C.lining}"/><stop offset="1" stop-color="#3e070e"/></linearGradient>
+<radialGradient id="gMouth" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#1e0204"/><stop offset="0.6" stop-color="#5a0710"/><stop offset="1" stop-color="#b3121f"/></radialGradient>
+<radialGradient id="gInside" cx="0.5" cy="0.3" r="0.7"><stop offset="0" stop-color="#151116"/><stop offset="1" stop-color="#060506"/></radialGradient>
+`;
+
+// ---------- capas (de abajo arriba) ----------
+const L = [];
+
+// 1. Abrigo (cuerpo)
+L.push(['Abrigo', () => {
+  let s = `<path d="${COAT}" fill="${C.coat}"/>`;
+  s += `<g clip-path="url(#cCoat)">
+    <ellipse cx="300" cy="1015" rx="95" ry="34" fill="${C.coatH}" filter="url(#b10)" opacity=".9"/>
+    <ellipse cx="1060" cy="1015" rx="95" ry="30" fill="${C.coatH}" filter="url(#b10)" opacity=".45"/>
+    <rect x="1020" y="950" width="200" height="520" fill="${C.coatS}" filter="url(#b18)" opacity=".9"/>
+    <path d="M320 985 C420 1020 560 1055 625 1068 L735 1068 C800 1055 940 1020 1040 985" fill="none" stroke="#050506" stroke-width="44" filter="url(#b10)" opacity=".9"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M300 1110 C290 1200 282 1300 288 1430" stroke="${C.coatS}" stroke-width="14" filter="url(#b5)"/>
+      <path d="M312 1112 C304 1200 298 1300 302 1430" stroke="${C.coatH}" stroke-width="3" opacity=".7"/>
+      <path d="M560 1090 C576 1200 590 1300 598 1430" stroke="${C.coatS}" stroke-width="12" filter="url(#b5)"/>
+      <path d="M800 1090 C784 1200 770 1300 762 1430" stroke="${C.coatS}" stroke-width="12" filter="url(#b5)"/>
+      <path d="M788 1095 C774 1200 760 1300 752 1430" stroke="${C.coatH}" stroke-width="3" opacity=".5"/>
+      <path d="M1060 1110 C1070 1200 1078 1300 1072 1430" stroke="${C.coatS}" stroke-width="14" filter="url(#b5)"/>
+      <path d="M262 1010 C300 990 360 975 420 968" stroke="${C.coatHH}" stroke-width="2" stroke-dasharray="7 7" opacity=".6"/>
+      <path d="M1098 1010 C1060 990 1000 975 940 968" stroke="${C.coatHH}" stroke-width="2" stroke-dasharray="7 7" opacity=".4"/>
+    </g>
+  </g>`;
+  // cierre del abrigo bajo el escote: solapa derecha sobre la izquierda, con ribete carmesí y dos hebillas
+  s += `<path d="M680 1150 C686 1240 690 1330 692 1420" fill="none" stroke="${C.lining}" stroke-width="10"/>
+    <path d="M686 1150 C694 1240 698 1330 700 1420" fill="none" stroke="${C.line}" stroke-width="4"/>`;
+  for (const y of [1235, 1315]) {
+    s += `<path d="M612 ${y - 14} L770 ${y - 14} L770 ${y + 14} L612 ${y + 14} Z" fill="#141318" stroke="${C.line}" stroke-width="3"/>
+      <path d="M612 ${y - 9} L770 ${y - 9}" stroke="${C.coatH}" stroke-width="2"/>
+      <rect x="${672}" y="${y - 22}" width="40" height="44" rx="5" fill="none" stroke="${C.metal}" stroke-width="6"/>
+      <rect x="${672}" y="${y - 22}" width="40" height="44" rx="5" fill="none" stroke="${C.line}" stroke-width="1.5"/>
+      <path d="M692 ${y - 16} L692 ${y + 16}" stroke="${C.metal}" stroke-width="4"/>`;
+  }
+  s += `<path d="${COAT}" fill="none" stroke="${C.line}" stroke-width="5" stroke-linejoin="round"/>`;
+  return s;
+}]);
+
+// 2. Capucha (exterior + interior oscuro)
+L.push(['Capucha', () => {
+  let s = `<path d="${O}" fill="url(#gInside)"/>`;
+  s += `<path d="${HOOD} ${O}" fill="${C.coat}" fill-rule="evenodd"/>`;
+  s += `<g clip-path="url(#cHood)"><g clip-path="none">
+    <ellipse cx="600" cy="350" rx="120" ry="60" fill="${C.coatH}" filter="url(#b18)" opacity=".95"/>
+    <ellipse cx="470" cy="580" rx="26" ry="150" fill="${C.coatH}" filter="url(#b18)" opacity=".6"/>
+    <ellipse cx="905" cy="660" rx="50" ry="230" fill="${C.coatS}" filter="url(#b18)"/>
+    <path d="M906 450 C930 550 928 680 912 800 C940 860 980 910 1000 960" fill="none" stroke="#7d1622" stroke-width="10" filter="url(#b5)" opacity=".75"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M560 320 C515 385 490 460 482 580" stroke="${C.coatHH}" stroke-width="3" opacity=".55"/>
+      <path d="M810 320 C850 385 876 470 884 580" stroke="${C.coatS}" stroke-width="9" filter="url(#b5)"/>
+      <path d="M680 298 L680 368" stroke="${C.coatHH}" stroke-width="2" stroke-dasharray="7 7" opacity=".6"/>
+      <path d="M448 850 C480 910 530 950 572 975" stroke="${C.coatS}" stroke-width="10" filter="url(#b5)"/>
+      <path d="M912 850 C880 910 830 950 788 975" stroke="${C.coatS}" stroke-width="10" filter="url(#b5)"/>
+    </g></g></g>`;
+  s += `<path d="${HOOD}" fill="none" stroke="${C.line}" stroke-width="5" stroke-linejoin="round"/>`;
+  return s;
+}]);
+
+// 3. Piel (cuello y pecho)
+L.push(['Piel', () => {
+  let s = `<g clip-path="url(#cSkin)">
+    <rect x="400" y="740" width="560" height="500" fill="${C.skin}"/>
+    <rect x="700" y="740" width="120" height="500" fill="${C.skinS}" filter="url(#b10)" opacity=".8"/>
+    <ellipse cx="680" cy="835" rx="95" ry="62" fill="${C.skinD}" filter="url(#b10)"/>
+    <ellipse cx="636" cy="1000" rx="22" ry="60" fill="${C.skinH}" filter="url(#b10)" opacity=".55"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M598 945 C628 957 652 960 670 954" stroke="${C.skinD}" stroke-width="4"/>
+      <path d="M690 954 C708 960 732 957 762 945" stroke="${C.skinD}" stroke-width="4"/>
+      <path d="M680 965 C682 1020 682 1080 680 1140" stroke="${C.skinS}" stroke-width="8" filter="url(#b5)"/>
+      <path d="M660 900 C664 920 672 935 680 940 C688 935 696 920 700 900" stroke="${C.skinS}" stroke-width="3" opacity=".8"/>
+    </g></g>`;
+  s += `<path d="M624 770 C628 840 620 895 596 930 M736 770 C732 840 740 895 764 930" fill="none" stroke="${C.line}" stroke-width="4" stroke-linecap="round"/>`;
+  return s;
+}]);
+
+// 4. Tatuajes (cuello y pecho)
+L.push(['Tatuajes', () => {
+  let s = `<g clip-path="url(#cSkin)" fill="${C.tat}" opacity=".93">`;
+  // llamas tribales subiendo por los lados del cuello
+  for (const sd of [1, -1]) {
+    const cx = 680, g = (x) => cx + sd * x;
+    s += `<path d="${spike(P(g(-58), 930), sd > 0 ? -80 : -100, 125, 26, sd * 0.2)}"/>`;
+    s += `<path d="${spike(P(g(-42), 925), sd > 0 ? -70 : -110, 80, 16, sd * 0.25)}"/>`;
+    s += `<path d="${spike(P(g(-78), 950), sd > 0 ? -95 : -85, 70, 22, sd * -0.1)}"/>`;
+    // espinas sobre la clavícula
+    for (let i = 0; i < 4; i++) {
+      const bx = g(-80 + i * 18), by = 958 + i * 4;
+      s += `<path d="${spike(P(bx, by), 90 + sd * (25 - i * 8), 34 - i * 4, 12, 0)}"/>`;
+    }
+  }
+  // corazón con alas de murciélago en el pecho
+  const hc = P(680, 1040);
+  for (const sd of [1, -1]) {
+    const w = (x, y) => `${f(680 + sd * x)} ${f(y)}`;
+    s += `<path d="M${w(28, 1020)} C${w(60, 990)} ${w(100, 975)} ${w(135, 985)} C${w(118, 996)} ${w(112, 1008)} ${w(116, 1022)} C${w(102, 1012)} ${w(90, 1014)} ${w(84, 1028)} C${w(72, 1018)} ${w(60, 1020)} ${w(52, 1034)} C${w(44, 1030)} ${w(36, 1034)} ${w(30, 1044)} Z"/>`;
+  }
+  s += `<path d="${heart(hc, 34)}" fill="${C.tat}"/>`;
+  s += `<path d="${heart(P(680, 1042), 24)}" fill="#a3101f"/>`;
+  s += `<path d="${heart(P(674, 1036), 9)}" fill="#e0465a" opacity=".55"/>`;
+  // cadena de rombos hasta el pico del escote
+  for (let i = 0; i < 4; i++) {
+    const y = 1088 + i * 17, r = 7 - i;
+    s += `<path d="M680 ${y - r * 1.4} L${680 + r} ${y} L680 ${y + r * 1.4} L${680 - r} ${y} Z"/>`;
+  }
+  s += `</g>`;
+  // electrocardiograma rojo alrededor del cuello
+  s += `<g clip-path="url(#cSkin)"><path d="${ecg(580, 780, 900, 30)}" fill="none" stroke="${C.red}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/></g>`;
+  return s;
+}]);
+
+// 5. Máscara
+L.push(['Mascara', () => {
+  let s = `<path d="${MASK}" fill="url(#gMask)"/>`;
+  s += `<g clip-path="url(#cMask)">
+    <ellipse cx="830" cy="660" rx="70" ry="200" fill="${C.maskD}" filter="url(#b18)"/>
+    <ellipse cx="610" cy="520" rx="80" ry="30" transform="rotate(-12 610 520)" fill="#fff" opacity=".13" filter="url(#b5)"/>
+    <ellipse cx="575" cy="690" rx="26" ry="50" transform="rotate(-25 575 690)" fill="${C.maskH}" opacity=".55" filter="url(#b10)"/>
+    <path d="M540 560 C543 640 562 705 600 765" fill="none" stroke="#fff" stroke-width="4" opacity=".35" stroke-linecap="round" filter="url(#b2)"/>
+    <path d="M676 660 C680 690 682 705 680 722" fill="none" stroke="${C.maskH}" stroke-width="6" opacity=".6" stroke-linecap="round" filter="url(#b2)"/>
+  </g>`;
+  // ojos cerrados tallados (sonrisa ^ ^) con pestañas en pico y brillo rojo dentro
+  const eye = () => {
+    const a = P(568, 646), c = P(610, 588), b = P(654, 646);
+    let e = `<path d="M568 646 Q610 588 654 646 Q610 608 568 646 Z" fill="#070304" stroke="${C.line}" stroke-width="2"/>`;
+    e += `<path d="M576 640 Q610 600 646 640" fill="none" stroke="${C.red}" stroke-width="2" opacity=".85" filter="url(#glow)"/>`;
+    for (const [t, l, ang] of [[0.25, 16, -125], [0.45, 20, -100], [0.65, 16, -75]]) {
+      const p0 = qb(a, c, b, t);
+      e += `<path d="${spike(P(p0.x, p0.y + 3), ang, l, 7, 0)}" fill="#070304"/>`;
+    }
+    return e;
+  };
+  s += eye() + `<g transform="${MIR}">${eye()}</g>`;
+  // nariz
+  s += `<path d="M666 724 Q672 732 680 731 Q688 732 694 724" fill="none" stroke="${C.line}" stroke-width="3" stroke-linecap="round" opacity=".85"/>`;
+  // boca: sonrisa sin dientes, una ranura negra de oreja a oreja que se afila hacia arriba, con brillo rojo dentro
+  const MOUTH = 'M560 680 C592 760 636 806 680 808 C724 806 768 760 800 680 C772 728 726 752 680 754 C634 752 588 728 560 680 Z';
+  s += `<clipPath id="cMouth"><path d="${MOUTH}"/></clipPath>`;
+  s += `<path d="${MOUTH}" fill="#020001"/>`;
+  s += `<g clip-path="url(#cMouth)">
+    <path d="M560 680 C592 760 636 806 680 808 C724 806 768 760 800 680" fill="none" stroke="${C.red}" stroke-width="7" opacity=".9" filter="url(#b2)"/>
+    <path d="M572 694 C600 748 640 782 680 784 C720 782 760 748 788 694" fill="none" stroke="#ff3347" stroke-width="2" opacity=".6"/>
+  </g>`;
+  s += `<path d="${MOUTH}" fill="none" stroke="${C.line}" stroke-width="4" stroke-linejoin="round"/>`;
+  // las comisuras siguen como cortes finos hacia los ojos
+  s += `<path d="M560 680 C554 664 552 650 556 636 M800 680 C806 664 808 650 804 636" fill="none" stroke="${C.line}" stroke-width="3" stroke-linecap="round"/>`;
+  // brillo del barniz bajo la boca y en la barbilla (para que la máscara siga leyéndose debajo)
+  s += `<path d="M612 804 C640 830 662 842 680 846 C698 842 720 830 748 804" fill="none" stroke="${C.maskH}" stroke-width="3" opacity=".7" stroke-linecap="round"/>`;
+  // grieta en la mejilla derecha
+  s += `<path d="M836 600 L818 618 L824 630 L800 652 L806 662 L790 676" fill="none" stroke="#0a0304" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M838 604 L820 622 L826 634 L802 656" fill="none" stroke="${C.maskH}" stroke-width="1.5" opacity=".6"/>`;
+  s += `<path d="${MASK}" fill="none" stroke="${C.line}" stroke-width="5" stroke-linejoin="round"/>`;
+  s += `<path d="M548 520 C546 600 560 680 604 760" fill="none" stroke="${C.maskH}" stroke-width="2" opacity=".5"/>`;
+  return s;
+}]);
+
+// 6. Pelo (flequillo en picos)
+const FR = [[846, 700], [834, 566], [818, 630], [798, 540], [758, 640], [734, 530], [710, 590], [688, 534], [662, 584], [638, 530], [604, 642], [578, 538], [546, 628], [528, 566], [514, 700]];
+function hairPath() {
+  let d = 'M502 515 C510 420 580 374 680 374 C780 374 850 420 858 515 C862 580 860 640 852 690';
+  for (let i = 0; i < FR.length; i++) {
+    const A = i === 0 ? P(852, 690) : P(...FR[i - 1]), B = P(...FR[i]);
+    const m = mul(add(A, B), 0.5), pp = perp(nrm(sub(B, A)));
+    d += ` Q${pt(add(m, mul(pp, 7)))} ${pt(B)}`;
+  }
+  d += ' Q500 640 502 515 Z';
+  return d;
+}
+L.push(['Pelo', () => {
+  const HP = hairPath();
+  let s = `<clipPath id="cHair"><path d="${HP}"/></clipPath>`;
+  s += `<path d="${HP}" fill="${C.hair}"/>`;
+  s += `<g clip-path="url(#cHair)">
+    <ellipse cx="640" cy="440" rx="150" ry="70" fill="${C.hairH}" opacity=".55" filter="url(#b18)"/>
+    ${[548, 576, 606, 636, 666, 696, 726, 756, 786].map((x, i) => {
+      const dx = x - 666, y = 410 + Math.abs(dx) * 0.2, h = (i % 2 ? 26 : 40) - Math.abs(dx) * 0.06, sl = dx * 0.08;
+      return `<path d="M${f(x - 6)} ${f(y)} L${f(x + sl)} ${f(y - h * 0.35)} L${f(x + 6)} ${f(y)} L${f(x + sl * 2.5)} ${f(y + h)} Z" fill="#9a6070" opacity="${i % 2 ? .45 : .75}"/>`;
+    }).join('')}
+    <ellipse cx="860" cy="520" rx="40" ry="150" fill="#070304" filter="url(#b10)" opacity=".8"/>`;
+  for (let i = 1; i < FR.length - 1; i += 2) {
+    const [x, y] = FR[i];
+    s += `<path d="M${x} ${y} Q${f(680 + (x - 680) * 0.75)} ${f(y - 120)} ${f(680 + (x - 680) * 0.45)} 345" fill="none" stroke="${C.line}" stroke-width="2.5" opacity=".9"/>`;
+  }
+  for (let i = 0; i < FR.length; i += 2) {
+    const [x, y] = FR[i];
+    s += `<path d="M${x} ${y - 10} Q${f(680 + (x - 680) * 0.85)} ${f(y - 110)} ${f(680 + (x - 680) * 0.6)} 380" fill="none" stroke="${C.hairH}" stroke-width="3" opacity=".75"/>`;
+  }
+  s += `</g><path d="${HP}" fill="none" stroke="${C.line}" stroke-width="4.5" stroke-linejoin="round"/>`;
+  return s;
+}]);
+
+// 7. Borde de la capucha (sombra sobre la cara + forro carmesí + dobladillo)
+L.push(['Capucha borde', () => {
+  let s = `<g clip-path="url(#cO)">
+    <path d="${O}" fill="none" stroke="#000" stroke-width="80" opacity=".42" filter="url(#b18)"/>
+    <path d="${O}" fill="none" stroke="${C.line}" stroke-width="40"/>
+    <path d="${O}" fill="none" stroke="url(#gLining)" stroke-width="34"/>
+    <path d="${O}" fill="none" stroke="${C.liningH}" stroke-width="22" opacity=".25" filter="url(#b2)"/>
+  </g>`;
+  s += `<path d="${O}" fill="none" stroke="${C.line}" stroke-width="15" stroke-linejoin="round"/>`;
+  s += `<path d="${O}" fill="none" stroke="${C.coatH}" stroke-width="7" stroke-linejoin="round"/>`;
+  return s;
+}]);
+
+// 8. Mano extendida con la palma hacia arriba (como en el borrador) y un dado encima
+// Elipse girada como trayecto (para poder hacer huecos con evenodd)
+const ell = (cx, cy, rx, ry, rot) => {
+  const a = rot * Math.PI / 180, dx = rx * Math.cos(a), dy = rx * Math.sin(a);
+  return `M${f(cx + dx)} ${f(cy + dy)} A${rx} ${ry} ${rot} 1 0 ${f(cx - dx)} ${f(cy - dy)} A${rx} ${ry} ${rot} 1 0 ${f(cx + dx)} ${f(cy + dy)} Z`;
+};
+L.push(['Mano', () => {
+  let s = '';
+  // puño de lado: el borde izquierdo de la manga es medio óvalo (de 522,1126 a 482,1286) con el forro asomando
+  const CUFFARC = 'M522 1126 A28 82 14 0 0 482 1286';
+  const claw = (pts, ws, L0 = 58) => {
+    const t = pts[3], d = nrm(sub(t, pts[2])), p = perp(d), cw = ws[2] * 0.82;
+    const B1 = add(sub(t, mul(d, 12)), mul(p, cw / 2)), B2 = sub(sub(t, mul(d, 12)), mul(p, cw / 2));
+    const T = add(add(t, mul(d, L0)), mul(p, 14));
+    const c1 = add(add(t, mul(d, L0 * 0.5)), mul(p, cw * 0.7)), c2 = add(add(t, mul(d, L0 * 0.5)), mul(p, -cw * 0.2));
+    return `<path d="M${pt(B1)} Q${pt(c1)} ${pt(T)} Q${pt(c2)} ${pt(B2)} Z" fill="url(#gClaw)" stroke="${C.line}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M${pt(add(add(t, mul(d, 4)), mul(p, cw * 0.2)))} Q${pt(add(add(t, mul(d, L0 * 0.5)), mul(p, cw * 0.45)))} ${pt(add(add(t, mul(d, L0 * 0.85)), mul(p, 11)))}" fill="none" stroke="#b8505a" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`;
+  };
+  // dedo con trazos redondos por falange (contorno de todas, luego relleno: sin líneas internas)
+  const finger = (pts, ws, tat) => {
+    let o = '', r = '', x = '';
+    for (let i = 0; i < 3; i++) {
+      const a = pts[i], b = pts[i + 1], d = nrm(sub(b, a)), p = perp(d);
+      o += `<path d="M${pt(a)} L${pt(b)}" stroke="${C.line}" stroke-width="${ws[i] + 9}" stroke-linecap="round"/>`;
+      r += `<path d="M${pt(a)} L${pt(b)}" stroke="${C.skin}" stroke-width="${ws[i]}" stroke-linecap="round"/>`;
+      x += `<path d="M${pt(add(a, mul(p, -ws[i] * 0.24)))} L${pt(add(b, mul(p, -ws[i] * 0.24)))}" stroke="${C.skinS}" stroke-width="${f(ws[i] * 0.42)}" opacity=".8" stroke-linecap="round" filter="url(#b2)"/>`;
+      x += `<path d="M${pt(add(add(a, mul(d, 6)), mul(p, ws[i] * 0.26)))} L${pt(add(sub(b, mul(d, 6)), mul(p, ws[i] * 0.26)))}" stroke="${C.skinH}" stroke-width="3" opacity=".6" stroke-linecap="round"/>`;
+      if (i > 0) {
+        const hw = ws[i] * 0.36;
+        x += `<path d="M${pt(add(a, mul(p, hw)))} Q${pt(add(a, mul(d, 5)))} ${pt(sub(a, mul(p, hw)))}" fill="none" stroke="${C.line}" stroke-width="2.4" stroke-linecap="round"/>`;
+      }
+      if (tat && i === 0) {
+        const c = add(a, mul(sub(b, a), 0.6)), hw = ws[0] * 0.5;
+        x += `<path d="M${pt(add(c, mul(p, hw)))} L${pt(sub(c, mul(p, hw)))}" stroke="${C.tat}" stroke-width="5"/>`;
+      }
+      if (tat && i === 1) {
+        const c = mul(add(a, b), 0.5);
+        x += `<path d="M${pt(add(c, mul(d, 8)))} L${pt(add(c, mul(p, 5.5)))} L${pt(sub(c, mul(d, 8)))} L${pt(sub(c, mul(p, 5.5)))} Z" fill="${C.tat}"/>`;
+      }
+    }
+    return `<g fill="none">${o}${r}${x}</g>`;
+  };
+  // pulgar: lado de atrás, sube junto al dado
+  const TH = [[P(474, 1168), P(458, 1132), P(448, 1104), P(446, 1076)], [40, 34, 28]];
+  s += claw(TH[0], TH[1], 50) + finger(TH[0], TH[1], false);
+  // palma (de perfil, mirando arriba) y muñeca que entra en el puño
+  const PALM = 'M332 1160 C372 1170 430 1168 540 1148 L546 1268 C460 1276 396 1272 350 1256 C330 1238 322 1196 332 1160 Z';
+  s += `<clipPath id="cPalm"><path d="${PALM}"/></clipPath>`;
+  s += `<path d="${PALM}" fill="${C.skin}"/>`;
+  s += `<g clip-path="url(#cPalm)">
+    <path d="M332 1160 C372 1170 430 1168 540 1148 L540 1180 C440 1196 380 1196 330 1186 Z" fill="${C.skinH}" opacity=".55" filter="url(#b2)"/>
+    <ellipse cx="440" cy="1262" rx="120" ry="26" fill="${C.skinS}" filter="url(#b10)"/>
+    <path d="${ecg(330, 540, 1222, 22)}" fill="none" stroke="${C.red}" stroke-width="4" stroke-linejoin="round" filter="url(#glow)"/>
+    <g fill="${C.tat}">${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="${spike(P(356 + i * 24, 1272), -90 + (i - 3) * 5, 28, 12, 0)}"/>`).join('')}</g>
+    <path d="M466 1158 L476 1268 M482 1156 L492 1268" stroke="${C.tat}" stroke-width="4"/>
+  </g>`;
+  s += `<path d="M332 1160 C372 1170 430 1168 540 1148 M546 1268 C460 1276 396 1272 350 1256 C330 1238 322 1196 332 1160" fill="none" stroke="${C.line}" stroke-width="4.5" stroke-linecap="round"/>`;
+  // dedos de atrás hacia delante, doblados hacia arriba con las garras como una jaula
+  const F = [
+    [[P(336, 1170), P(288, 1166), P(252, 1154), P(234, 1128)], [36, 31, 27]],
+    [[P(338, 1192), P(284, 1194), P(244, 1184), P(220, 1156)], [39, 34, 29]],
+    [[P(342, 1214), P(292, 1220), P(254, 1212), P(232, 1186)], [38, 33, 28]],
+    [[P(352, 1238), P(308, 1246), P(276, 1240), P(258, 1218)], [34, 29, 25]]
+  ];
+  for (const [pts, ws] of F) s += claw(pts, ws) + finger(pts, ws, true);
+  // dado de hueso sobre la palma (cara de arriba: un corazón rojo; lados: 2 y 3)
+  const Bc = P(392, 1180), hw = 46, hh = 56, dp = 18;
+  const Lp = P(Bc.x - hw, Bc.y - dp), Rp = P(Bc.x + hw, Bc.y - dp), T = P(Bc.x, Bc.y - hh), TL = P(Lp.x, Lp.y - hh), TR = P(Rp.x, Rp.y - hh), TB = P(Bc.x, Bc.y - hh - 2 * dp);
+  const lerp = (a, b, t) => add(a, mul(sub(b, a), t));
+  const face = (p00, p10, p01, p11, u, v) => lerp(lerp(p00, p10, u), lerp(p01, p11, u), v);
+  s += `<ellipse cx="${Bc.x}" cy="${Bc.y - 6}" rx="58" ry="12" fill="${C.skinD}" opacity=".8" filter="url(#b5)"/>`;
+  s += `<g stroke="${C.line}" stroke-width="4" stroke-linejoin="round">
+    <path d="M${pt(TL)} L${pt(T)} L${pt(Bc)} L${pt(Lp)} Z" fill="#ddd1bd"/>
+    <path d="M${pt(T)} L${pt(TR)} L${pt(Rp)} L${pt(Bc)} Z" fill="#b5a68f"/>
+    <path d="M${pt(TB)} L${pt(TR)} L${pt(T)} L${pt(TL)} Z" fill="#f5eee2"/>
+  </g>`;
+  s += `<path d="M${pt(add(TL, P(6, 2)))} L${pt(add(T, P(0, -3)))} L${pt(add(TR, P(-6, 2)))}" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"/>`;
+  const topC = face(TB, TR, TL, T, 0.5, 0.5);
+  s += `<g transform="translate(${f(topC.x)} ${f(topC.y)}) scale(1 0.55)"><path d="${heart(P(0, 0), 13)}" fill="${C.red}" stroke="#5a0710" stroke-width="2"/></g>`;
+  for (const [u, v] of [[0.3, 0.3], [0.7, 0.7]]) {
+    const c = face(TL, T, Lp, Bc, u, v);
+    s += `<ellipse cx="${f(c.x)}" cy="${f(c.y)}" rx="5.5" ry="6.5" fill="#1a0b0c"/>`;
+  }
+  for (const [u, v] of [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]]) {
+    const c = face(T, TR, Bc, Rp, u, v);
+    s += `<ellipse cx="${f(c.x)}" cy="${f(c.y)}" rx="5" ry="6.5" fill="#1a0b0c"/>`;
+  }
+  // manga encima (con hueco en la abertura del puño) y borde del puño
+  const SLEEVE = 'M522 1126 A28 82 14 0 0 482 1286 C450 1330 410 1372 382 1420 L566 1420 C574 1330 574 1240 562 1150 C552 1128 536 1120 522 1126 Z';
+  s += `<clipPath id="cSleeve"><path d="${SLEEVE}"/></clipPath>`;
+  s += `<path d="${SLEEVE}" fill="${C.coat}"/>`;
+  s += `<g clip-path="url(#cSleeve)">
+    <path d="M560 1170 C566 1250 566 1330 560 1420" fill="none" stroke="${C.coatS}" stroke-width="34" filter="url(#b10)"/>
+    <path d="M420 1260 C400 1320 388 1370 380 1420" fill="none" stroke="${C.coatH}" stroke-width="14" opacity=".5" filter="url(#b10)"/>
+    <path d="M470 1300 C494 1312 516 1314 540 1306 M452 1350 C478 1364 506 1366 534 1358" fill="none" stroke="${C.line}" stroke-width="3" opacity=".75" stroke-linecap="round"/>
+  </g>`;
+  s += `<path d="M482 1286 C450 1330 410 1372 382 1420 M566 1420 C574 1330 574 1240 562 1150" fill="none" stroke="${C.line}" stroke-width="5" stroke-linecap="round"/>`;
+  s += `<g clip-path="url(#cSleeve)"><path d="${CUFFARC}" fill="none" stroke="${C.lining}" stroke-width="16"/><path d="M528 1130 A24 76 14 0 0 490 1280" fill="none" stroke="${C.line}" stroke-width="2.5"/></g><path d="${CUFFARC}" fill="none" stroke="${C.line}" stroke-width="5" stroke-linecap="round"/>`;
+  // más grande (la mano viene hacia el espectador) y cortada en el borde de abajo del abrigo
+  return `<clipPath id="cBottom"><rect x="0" y="0" width="${W}" height="1421"/></clipPath>
+    <g clip-path="url(#cBottom)"><g transform="translate(70 0) translate(500 1206) scale(1.3) translate(-500 -1206)">${s}</g></g>`;
+}]);
+
+// ---------- montaje ----------
+const svg = document.getElementById('s');
+let html = `<defs>${DEFS}</defs>`;
+if (FONDO === 'claro') html += `<rect width="${W}" height="${H}" fill="#f1e9e6"/>`;
+if (FONDO === 'oscuro') html += `<rect width="${W}" height="${H}" fill="#3b3640"/>`;
+for (const [name, fn] of L) {
+  if (CAPA && CAPA !== name) continue;
+  html += `<g id="${name.replace(/\s/g, '_')}">${fn()}</g>`;
+}
+svg.innerHTML = html;
+document.title = L.map(l => l[0]).join('|');
+</script>
+</body></html>
