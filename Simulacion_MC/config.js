@@ -28,7 +28,7 @@ window.MC_CONFIG = {
     ak47:     { name: 'AK-47', name_zh: 'AK-47', range: 3, shots: 3, hitOn: [3, 4, 5, 6], dmg: 3, ammo: 'light', move: 0 },
     mk46:     { name: 'MK46', name_zh: 'MK46', range: 2, shots: 6, hitOn: [4, 5, 6],    dmg: 3, ammo: 'light', move: -2 },
     mossberg: { name: 'Mossberg 500', name_zh: '莫斯伯格 500', range: 2, shots: 2, hitOn: [5, 6], autoHitWithin: 1, dmg: 6, ammo: 'heavy', move: 0 },
-    awm:      { name: 'AWM', name_zh: 'AWM', range: 99, minRange: 3, shots: 1, hitOn: null, dmg: 8, ammo: 'heavy', move: -3, pierce: 1 },
+    awm:      { name: 'AWM', name_zh: 'AWM', range: 99, minRange: 3, shots: 1, hitOn: null, dmg: 8, ammo: 'heavy', move: -2, pierce: 1 },
     daga:     { name: 'Daga', name_zh: '匕首', range: 1, shots: 1, hitOn: null, dmg: 4, ammo: null, move: 2, ignoreVest: true },
   },
 

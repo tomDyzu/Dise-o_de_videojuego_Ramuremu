@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8765", "--directory", "Simulacion_MC"],
       "port": 8765
+    },
+    {
+      "name": "photopea-puente",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-I", "src/scripts/photopea/puente.py", "8770"],
+      "port": 8770
     }
   ]
 }

@@ -3,7 +3,8 @@
 #      .\generar_cartas.ps1 Municion_ligera        (solo las indicadas)
 # Antes de tocar el PSD guarda una copia en src/_backup.
 param([string[]]$Ids = @('Municion_ligera', 'Municion_pesada', 'Botiquin', 'Venda', 'Granada',
-  'AK47', 'MK46', 'Mossberg', 'AWM', 'Daga', 'Chaleco_1', 'Chaleco_2', 'Chaleco_3', 'Mochila_1', 'Mochila_2', 'Mochila_3'))
+  'AK47', 'MK46', 'Mossberg', 'AWM', 'Daga', 'Chaleco_1', 'Chaleco_2', 'Chaleco_3', 'Mochila_1', 'Mochila_2', 'Mochila_3',
+  'Dorso_Objeto', 'Dorso_Equipamiento'))
 $ErrorActionPreference = 'Stop'
 $src = (Resolve-Path "$PSScriptRoot\..\..").Path
 $psd = Join-Path $src 'Cartas.psd'

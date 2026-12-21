@@ -12,14 +12,20 @@
 
 var TEMPLATE = 'Municion_pesada';
 
+// frame: color del marco del mazo (null = el de la plantilla, verde azulado). Se aplica como «Superposición de color»
+// en modo Color sobre las capas del marco: no se pintan los píxeles, se puede quitar en Photoshop.
 var DECKS = {
-  obj: { icon: 'Items' },
-  eq:  { icon: 'Equipment' },
+  obj: { icon: 'Items',     name: 'OBJETO',       frame: '8b5a2b', text: '7a4a22' },
+  eq:  { icon: 'Equipment', name: 'EQUIPAMIENTO', frame: null,     text: '1f7a6c' },
 };
+var FRAME_LAYERS = { 'Filete exterior': 1, 'Filete interior': 1, 'Esquina': 1, 'Línea cabecera': 1, 'Línea adorno': 1, 'Pie fondo': 1, 'Pie': 1, 'Fondo carta': 1, 'Halo': 1 };
 
+// back: dorso del mazo indicado (logo de XuanXi un poco por encima del centro y el tipo de carta debajo).
 // art: PNG relativo a src/. artMax: caja máxima del arte [ancho, alto] (por defecto 960 × 680).
 // stats (opcional): una línea de datos bajo el arte; las cadenas son texto y {i:'Icono'} un PNG de Elements.
 var CARDS = {
+  Dorso_Objeto:       { back: 'obj' },
+  Dorso_Equipamiento: { back: 'eq' },
   Municion_ligera: { deck: 'obj', type: 'Bullet', title: ['Munición', 'ligera'], accent: '3f7d22', art: 'Cartas_arte/Municion_ligera.png' },
   Municion_pesada: { deck: 'obj', type: 'Bullet', title: ['Munición', 'pesada'], accent: 'b5661a', art: 'Cartas_arte/Municion_pesada.png' },
   // Arte de botiquín, venda y granada: el de las cartas antiguas (PDF GDI-P2-TRS), recortado con preparar_arte.py
@@ -43,7 +49,7 @@ var CARDS = {
                stats: ['6', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '5×5'],
                text: ['Hasta 2 disparos.', ['Acierta con', { i: 'Dice' }, '5 o 6.'], 'En tu 3×3 acierta siempre.', ['Munición pesada', { i: 'Bullet' }]] },
   AWM:       { deck: 'eq', type: 'Weapons', title: ['AWM', ''], accent: '5d6e2f', art: 'Cartas_arte/AWM.png', artMax: [860, 440],
-               stats: ['8', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '∞', '  ', '−3', { i: 'Traces' }],
+               stats: ['8', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '∞', '  ', '−2', { i: 'Traces' }],
                text: ['1 disparo: acierta siempre.', 'No dispara dentro de tu 5×5.', ['Atraviesa 1', { i: 'Wall' }, '.'], ['Munición pesada', { i: 'Bullet' }]] },
   Daga:      { deck: 'eq', type: 'Weapons', title: ['Daga', ''], accent: '52606d', art: 'Cartas_arte/Daga.png', artMax: [760, 440],
                stats: ['4', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '3×3', '  ', '+2', { i: 'Traces' }],
@@ -112,8 +118,40 @@ function buildCards(ROOT, IDS) {
     doc.selection.select(pts, SelectionType.REPLACE, 0, true);
   }
 
+  // Color del marco del mazo: «Superposición de color» en modo Color (conserva luces y sombras), o se quita
+  function cID(s) { return charIDToTypeID(s); }
+  function tintFrame(set, hex) {
+    for (var i = 0; i < set.artLayers.length; i++) {
+      var l = set.artLayers[i];
+      if (!FRAME_LAYERS[l.name]) continue;
+      doc.activeLayer = l;
+      var d = new ActionDescriptor(), r = new ActionReference();
+      if (!hex) {
+        r.putEnumerated(cID('Lyr '), cID('Ordn'), cID('Trgt')); d.putReference(cID('null'), r);
+        try { executeAction(cID('dlfx'), d, DialogModes.NO); } catch (e) {}   // borrar estilo (si no tiene, nada)
+        continue;
+      }
+      r.putProperty(cID('Prpr'), cID('Lefx')); r.putEnumerated(cID('Lyr '), cID('Ordn'), cID('Trgt'));
+      d.putReference(cID('null'), r);
+      var fx = new ActionDescriptor(), so = new ActionDescriptor(), c = new ActionDescriptor();
+      fx.putUnitDouble(cID('Scl '), cID('#Prc'), 100);
+      so.putBoolean(cID('enab'), true);
+      so.putEnumerated(cID('Md  '), cID('BlnM'), cID('Clr '));
+      so.putUnitDouble(cID('Opct'), cID('#Prc'), 100);
+      c.putDouble(cID('Rd  '), parseInt(hex.substr(0, 2), 16));
+      c.putDouble(cID('Grn '), parseInt(hex.substr(2, 2), 16));
+      c.putDouble(cID('Bl  '), parseInt(hex.substr(4, 2), 16));
+      so.putObject(cID('Clr '), cID('RGBC'), c);
+      fx.putObject(cID('SoFi'), cID('SoFi'), so);
+      d.putObject(cID('T   '), cID('Lefx'), fx);
+      executeAction(cID('setd'), d, DialogModes.NO);
+    }
+  }
+
   var tpl = findSet('Carta_' + TEMPLATE);
   if (!tpl) { doc.close(SaveOptions.DONOTSAVECHANGES); return 'ERROR: no está la plantilla Carta_' + TEMPLATE; }
+  // La plantilla es de objeto: su marco toma el color del mazo (solo el estilo de capa; sus píxeles no se tocan)
+  tintFrame(tpl, DECKS[CARDS[TEMPLATE].deck].frame);
   var res = [];
   for (var n = 0; n < IDS.length; n++) {
     var id = IDS[n], C = CARDS[id]; CUR = id;
@@ -143,6 +181,43 @@ function buildCards(ROOT, IDS) {
         if (l.typename === 'LayerSet') strip(l);
       }
     })(G);
+
+    // Color del marco según el mazo
+    var DK = DECKS[C.back || C.deck];
+    tintFrame(G, DK.frame);
+
+    // ---- Dorso: solo marco, logo de XuanXi un poco por encima del centro y el tipo de carta debajo ----
+    if (C.back) {
+      var KEEP = { 'Fondo carta': 1, 'Halo': 1, 'Filete exterior': 1, 'Filete interior': 1, 'Esquina': 1, 'Pie': 1, 'Pie fondo': 1,
+                   'YiXuan_Logo': 1, 'Línea cabecera': 1, 'Línea adorno': 1 };
+      for (var i = G.layers.length - 1; i >= 0; i--) if (!KEEP[G.layers[i].name]) G.layers[i].remove();
+      var Wd = doc.width.as('px');
+      var logo = findLayer(G, function (l) { return l.name === 'YiXuan_Logo'; });
+      if (logo) {
+        var lb = B(logo), pc = 560 / (lb[2] - lb[0]) * 100;
+        logo.resize(pc, pc, AnchorPosition.MIDDLECENTER);
+        lb = B(logo); logo.translate(Math.round(Wd / 2 - (lb[0] + lb[2]) / 2), Math.round(790 - (lb[1] + lb[3]) / 2));
+      }
+      var tl = G.artLayers.add(); tl.kind = LayerKind.TEXT; tl.name = 'Tipo de carta';
+      var tt = tl.textItem; tt.contents = DK.name; tt.color = col(DK.text);
+      tt.size = new UnitValue(92 * 72 / doc.resolution, 'pt');
+      try { app.fonts.getByName('Tahoma-Bold'); tt.font = 'Tahoma-Bold'; } catch (e) {}
+      tt.tracking = 220; tt.justification = Justification.CENTER; tt.position = [Wd / 2, 1255];
+      var tb2 = B(tl); tl.translate(Math.round(Wd / 2 - (tb2[0] + tb2[2]) / 2), 0);
+      // la línea con su adorno, por encima y por debajo del tipo
+      var hl0 = findLayer(G, function (l) { return l.name === 'Línea cabecera'; });
+      var or0 = findLayer(G, function (l) { return l.name === 'Línea adorno'; });
+      if (hl0 && or0) {
+        var hl1 = hl0.duplicate(), or1 = or0.duplicate();
+        hl1.name = 'Línea cabecera'; or1.name = 'Línea adorno';
+        var ly = B(hl0)[1];
+        hl0.translate(0, Math.round(1110 - ly)); or0.translate(0, Math.round(1110 - ly));
+        hl1.translate(0, Math.round(1310 - ly)); or1.translate(0, Math.round(1310 - ly));
+      }
+      G.visible = wasVisible;
+      res.push(id);
+      continue;
+    }
 
     // Título
     var n1 = findLayer(G, function (l) { return l.name === 'Nombre 1'; });
@@ -268,9 +343,10 @@ function buildCards(ROOT, IDS) {
           var ref = S.artLayers.add(); ref.name = 'tmp';
           var il = openCopyAt(ROOT + 'Elements/' + tk.i + '.png', ref); ref.remove();
           il.name = 'icono ' + tk.i;
-          scaleTo(il, ISZ, ISZ);
+          scaleTo(il, ISZ * 1.5, ISZ);   // misma altura para todos; los anchos (Cards) pueden ser más anchos
           var ib = B(il), ix = x + (k ? GAP : 0);
-          il.translate(Math.round(ix - ib[0]), Math.round(BASE - ISZ * 0.82 - ib[1]));
+          // centrado en la altura de las cifras (los iconos anchos, como Cards, ya no quedan altos)
+          il.translate(Math.round(ix - ib[0]), Math.round(BASE - SIZE * 0.36 - (ib[1] + ib[3]) / 2));
           x = ix + (ib[2] - ib[0]);
         }
       }

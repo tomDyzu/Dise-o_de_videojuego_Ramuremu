@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Puente Photopea</title>
+<style>html,body{margin:0;height:100%;background:#222;font:13px sans-serif;color:#ddd}
+#bar{height:22px;padding:2px 8px}#pp{width:100%;height:calc(100% - 26px);border:0}</style></head>
+<body><div id="bar">Puente Photopea — <span id="st">cargando…</span></div>
+<iframe id="pp" src="https://www.photopea.com#%7B%22environment%22%3A%7B%22intro%22%3Afalse%7D%7D"></iframe>
+<script>
+// window.PP: utilidades para controlar Photopea desde fuera (javascript_tool)
+//   await PP.ready
+//   await PP.run(script)            -> {echo:[...], files:[ArrayBuffer...]}
+//   await PP.open('/src/Cartas.psd') -> abre un archivo (PSD, PNG, fuente…) servido por el puente
+//   await PP.save(script, 'ruta')   -> ejecuta un script con saveToOE(...) y guarda el 1.er archivo en src/_photopea/ruta
+const wnd = () => document.getElementById('pp').contentWindow;
+const st = t => document.getElementById('st').textContent = t;
+let pending = null, queue = Promise.resolve();
+let readyRes; const ready = new Promise(r => readyRes = r);
+let first = true;
+// Photopea manda los echo DESPUÉS de su «done»: los scripts acaban con un echo '__fin__' y se espera a ese.
+// Las aperturas de archivo (ArrayBuffer) se dan por hechas con «done».
+const FIN = '__fin__';
+window.addEventListener('message', e => {
+  if (e.source !== wnd()) return;
+  const d = e.data;
+  if (d === 'done') {
+    if (first) { first = false; st('listo'); readyRes(true); return; }
+    if (pending && pending.mode === 'open') { const p = pending; pending = null; p.resolve(p.out); }
+    return;
+  }
+  if (!pending) return;
+  if (typeof d === 'string') {
+    if (d === FIN && pending.mode === 'script') { const p = pending; pending = null; p.resolve(p.out); return; }
+    if (d.indexOf('__err__') === 0) pending.out.error = d.slice(7); else pending.out.echo.push(d);
+  }
+  else if (d instanceof ArrayBuffer) pending.out.files.push(d);
+});
+function send(msg, transfer) {
+  const mode = typeof msg === 'string' ? 'script' : 'open';
+  // Un error de sintaxis dejaría el script sin '__fin__': se comprueba aquí antes de mandarlo.
+  // (No se usa eval: dentro de eval, app.echoToOE de Photopea no llega.)
+  if (mode === 'script') {
+    try { new Function(msg); } catch (err) { return Promise.reject(new Error('sintaxis: ' + err.message)); }
+    msg = 'try {\n' + msg + '\n} catch (__e) { app.echoToOE("__err__" + __e + (__e.line ? " (línea " + __e.line + ")" : "")); }\napp.echoToOE("' + FIN + '");';
+  }
+  const job = queue.then(() => new Promise((resolve, reject) => {
+    pending = { mode, resolve, out: { echo: [], files: [] } };
+    const t = setTimeout(() => { if (pending) { pending = null; reject(new Error('tiempo agotado')); } }, 600000);
+    pending.resolve = v => { clearTimeout(t); resolve(v); };
+    wnd().postMessage(msg, '*', transfer || []);
+  }));
+  queue = job.catch(() => {});
+  return job;
+}
+window.PP = {
+  ready,
+  run: script => send(script),
+  async open(url) {
+    const buf = await (await fetch(url, { cache: 'no-store' })).arrayBuffer();
+    return send(buf, [buf]);
+  },
+  async save(script, ruta) {
+    const r = await send(script);
+    if (!r.files.length) throw new Error('el script no devolvió ningún archivo: ' + r.echo.join(' | '));
+    const res = await fetch('/guardar?ruta=' + encodeURIComponent(ruta), { method: 'POST', body: r.files[0] });
+    return { echo: r.echo, guardado: await res.text() };
+  },
+  // Exporta a PNG solo el grupo `grupo` del documento activo (los demás grupos «Carta_*» ocultos un momento)
+  exportGroup: (grupo, ruta) => window.PP.save(`
+var d = app.activeDocument, vis = [];
+for (var i = 0; i < d.layers.length; i++) { var L = d.layers[i]; vis.push(L.visible); if (L.typename == 'LayerSet' && L.name.indexOf('Carta_') == 0) L.visible = (L.name == '${grupo}'); }
+d.saveToOE('png');
+for (var i = 0; i < d.layers.length; i++) d.layers[i].visible = vis[i];`, ruta),
+  // Promesa con tiempo máximo (Photopea se puede quedar colgado con algunas llamadas)
+  race: (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r({ echo: [], error: 'COLGADO' }), ms))]),
+};
+</script></body></html>
