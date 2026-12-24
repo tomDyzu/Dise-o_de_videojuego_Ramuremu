@@ -1,0 +1,433 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Heartbeat: retoque sobre el dibujo del usuario</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}pre{display:none}</style></head><body>
+<!-- Pinta encima del dibujo a mano de Heartbeat (Carta_art_characters (1).psd). Lo ejecuta retocar_heartbeat.py,
+     que sustituye la línea de datos por las capas del PSD y recoge el resultado. Lienzo 1360x1860. -->
+<script>/*DATOS*/</script>
+<script>
+const W = 1360, H = 1860, TAU = Math.PI * 2;
+const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+
+// ---------- curvas ----------
+function spline(p, n = 14) {            // Catmull-Rom centrípeta simplificada, pasa por todos los puntos
+  if (p.length < 3) return p.slice();
+  const o = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c;
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      o.push([0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3)));
+    }
+  }
+  o.push(p[p.length - 1]);
+  return o;
+}
+const multi = (...segs) => segs.flatMap(s => spline(s));       // tramos suaves unidos en esquinas vivas
+const poly = pts => { const q = new Path2D(); pts.forEach((p, i) => i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])); q.closePath(); return q; };
+const normal = (s, i) => { const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+const offset = (s, d) => s.map((p, i) => { const n = normal(s, i); return [p[0] + n[0] * d, p[1] + n[1] * d]; });
+function ribbon(s, wf) {                // cinta de ancho variable alrededor de una línea ya muestreada
+  const L = [], R = [];
+  s.forEach((p, i) => { const n = normal(s, i), w = wf(i / (s.length - 1)) / 2; L.push([p[0] + n[0] * w, p[1] + n[1] * w]); R.push([p[0] - n[0] * w, p[1] - n[1] * w]); });
+  return poly(L.concat(R.reverse()));
+}
+// trazo de tinta con las puntas afiladas
+function ink(g, pts, w, col = '#0b090c', a = 0.25, b = 0.25, raw = false) {
+  const s = raw ? pts : spline(pts);
+  g.fillStyle = col;
+  g.fill(ribbon(s, t => w * Math.min(1, a ? 0.12 + 0.88 * Math.min(1, t / a) : 1, b ? 0.12 + 0.88 * Math.min(1, (1 - t) / b) : 1)));
+}
+const clipTo = (g, path, fn, rule) => { g.save(); g.clip(path, rule || 'nonzero'); fn(); g.restore(); };
+const soft = (g, r, fn) => { g.save(); g.filter = `blur(${r}px)`; fn(); g.restore(); };
+const lin = (g, x0, y0, x1, y1, ...st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
+const rad = (g, x, y, r, ...st) => { const q = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
+
+// ---------- formas calcadas del dibujo ----------
+const hoodPts = spline([[683, 930], [666, 890], [648, 861], [622, 826], [590, 789], [560, 761], [531, 733], [510, 704], [501, 678], [502, 648], [508, 612], [516, 578], [525, 541], [534, 502], [543, 459], [558, 411], [581, 375], [609, 346], [639, 324], [669, 314], [699, 319], [727, 336], [752, 363], [773, 399], [788, 441], [798, 485], [803, 530], [806, 575], [813, 618], [821, 651], [824, 684], [815, 713], [792, 745], [765, 768], [737, 791], [712, 826], [698, 865], [690, 900], [683, 930]]);
+const opA = spline([[683, 903], [672, 894], [655, 864], [634, 833], [606, 797], [580, 766], [557, 738], [545, 713], [541, 686], [545, 653], [556, 611], [572, 566], [591, 522], [611, 487], [635, 450]]);
+const opB = spline([[635, 450], [649, 477], [666, 499], [681, 508], [696, 499], [710, 477], [722, 450]]);
+const opC = spline([[722, 450], [738, 480], [749, 515], [754, 555], [762, 598], [774, 632], [790, 662], [788, 690], [776, 713], [750, 742], [723, 771], [703, 800], [691, 838], [685, 870], [683, 903]]);
+const HOOD = poly(hoodPts), openPts = [...opA, ...opB, ...opC], OPEN = poly(openPts);
+const RING = new Path2D(); RING.addPath(HOOD); RING.addPath(OPEN);   // tela de la capucha (con regla evenodd)
+
+const colLo = spline([[463, 704], [490, 736], [520, 766], [560, 806], [601, 847], [641, 891], [668, 930], [684, 968]]);
+const colLt = spline([[510, 609], [474, 625], [437, 652]]), colLs = spline([[437, 652], [447, 680], [463, 704]]);
+const COLL = poly([...spline([[684, 968], [683, 930], [640, 850], [580, 780], [531, 733], [505, 690], [505, 640], [510, 609]]), ...colLt, ...colLs, ...colLo]);
+const colRo = spline([[856, 734], [822, 769], [790, 796], [756, 834], [731, 865], [708, 905], [692, 942], [685, 968]]);
+const colRt = spline([[811, 611], [842, 634], [889, 651]]), colRs = spline([[889, 651], [884, 681], [871, 711], [856, 734]]);
+const COLR = poly([...spline([[685, 968], [684, 930], [700, 860], [740, 788], [792, 745], [822, 700], [822, 655], [811, 611]]), ...colRt, ...colRs, ...colRo]);
+const lapLi = spline([[469, 712], [500, 745], [540, 785], [590, 836], [632, 880], [664, 925], [685, 968]]);
+const lapLo = spline([[685, 972], [664, 944], [638, 906], [608, 871], [570, 836], [532, 806], [503, 786], [478, 770]]);
+const LAPL = poly([...lapLi, ...lapLo, ...spline([[478, 770], [462, 765], [447, 756]]), ...spline([[447, 756], [460, 736], [469, 712]])]);
+const lapRi = spline([[854, 736], [825, 766], [792, 799], [752, 838], [724, 871], [702, 908], [685, 968]]);
+const lapRo = spline([[685, 972], [706, 935], [729, 896], [751, 863], [776, 834], [801, 811], [830, 790], [852, 779], [880, 771]]);
+const LAPR = poly([...lapRi, ...lapRo, ...spline([[880, 771], [869, 753], [854, 736]])]);
+
+const cL = spline([[466, 704], [430, 711], [394, 716], [360, 726], [335, 738]]);
+const cL2 = spline([[335, 738], [325, 780], [321, 830], [334, 875], [353, 922], [372, 955], [396, 988], [418, 1021], [431, 1056], [443, 1097], [452, 1140], [453, 1182], [447, 1227], [440, 1275], [436, 1320], [434, 1364]]);
+const cB = spline([[434, 1364], [470, 1353], [515, 1347], [570, 1350], [630, 1356], [690, 1359], [770, 1358], [850, 1358], [920, 1361]]);
+const cR = spline([[920, 1361], [912, 1310], [905, 1250], [901, 1192], [900, 1140], [904, 1080], [913, 1020], [929, 958], [950, 900], [972, 840], [988, 780], [992, 717]]);
+const cR2 = spline([[992, 717], [960, 707], [922, 699], [876, 692]]);
+const ESC = [[866, 690], [850, 733], [815, 768], [780, 795], [745, 832], [715, 870], [695, 910], [685, 966]];   // borde del escote, oculto bajo el cuello
+const COAT = poly([...cL, ...cL2, ...cB, ...cR, ...cR2, ...ESC, [668, 920], [636, 875], [596, 832], [556, 793], [516, 755], [486, 722], [468, 700]]);
+const seam = spline([[685, 966], [677, 1015], [674, 1060], [670, 1100], [668, 1160], [670, 1230], [672, 1290], [683, 1358]]);
+const PANR = poly([...seam, [920, 1362], ...cR, ...cR2, ...ESC]);
+
+const SKIN = poly(spline([[574, 590], [660, 575], [748, 583], [747, 640], [742, 662], [762, 677], [800, 690], [785, 715], [752, 748], [724, 777], [706, 806], [694, 842], [688, 875], [684, 915], [670, 897], [652, 866], [630, 833], [602, 796], [575, 766], [550, 738], [534, 712], [536, 694], [560, 684], [582, 664], [586, 640], [574, 590]]));
+const MASK = poly(spline([[551, 489], [600, 467], [667, 459], [735, 467], [785, 490], [780, 535], [768, 588], [750, 630], [722, 681], [692, 721], [667, 733], [643, 721], [614, 684], [585, 634], [565, 585], [555, 533], [551, 489]]));
+const MOUTH = poly([...spline([[583, 604], [606, 629], [636, 644], [667, 648], [698, 644], [727, 629], [748, 604]]), ...spline([[748, 604], [739, 633], [716, 664], [692, 682], [667, 689], [641, 682], [616, 662], [595, 634], [583, 604]])]);
+
+// ---------- datos tomados de las capas originales ----------
+const IM = {};
+const load = k => new Promise(r => { const i = new Image(); i.onload = () => { IM[k] = i; r(); }; i.src = DATOS[k]; });
+// máscara limpia a partir de los píxeles que cumplen una condición (suaviza el pulso del trazo sin moverlo)
+function trazo(k, test, blur, col, lo = 0.36, hi = 0.62) {
+  const a = mk(), g = a.getContext('2d', { willReadFrequently: true }); g.drawImage(IM[k], 0, 0);
+  const d = g.getImageData(0, 0, W, H), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const v = test(p[i], p[i + 1], p[i + 2], p[i + 3]); p[i] = p[i + 1] = p[i + 2] = 0; p[i + 3] = v ? 255 : 0; }
+  g.putImageData(d, 0, 0);
+  const b = mk(), h = b.getContext('2d', { willReadFrequently: true }); h.filter = `blur(${blur}px)`; h.drawImage(a, 0, 0); h.filter = 'none';
+  const e = h.getImageData(0, 0, W, H), q = e.data;
+  for (let i = 3; i < q.length; i += 4) { let t = (q[i] / 255 - lo) / (hi - lo); t = Math.max(0, Math.min(1, t)); q[i] = 255 * t * t * (3 - 2 * t); }
+  h.putImageData(e, 0, 0);
+  h.globalCompositeOperation = 'source-in'; h.fillStyle = col; h.fillRect(0, 0, W, H);
+  return b;
+}
+const NEGRO = (r, g, b, a) => a > 120 && r < 46 && g < 40 && b < 46;
+const ROJO = (r, g, b, a) => a > 120 && r > 95 && g < 95 && b < 110;
+
+// ---------- capas ----------
+const CAPAS = [];
+const capa = (name, pos, fn) => CAPAS.push({ name, pos, fn });
+const INK = '#0b090c';
+
+capa('Capucha interior', 'bajo', g => {
+  g.fillStyle = lin(g, 0, 450, 0, 800, [0, '#0a0709'], [0.5, '#1d1115'], [1, '#2a141a']); g.fill(poly(offset(openPts, 3))); g.fill(OPEN);
+  clipTo(g, OPEN, () => {
+    // forro carmesí que asoma por los lados y pliegues
+    soft(g, 7, () => { g.fillStyle = '#571722'; g.fill(ribbon(spline([[590, 530], [556, 620], [546, 690], [560, 735]]), () => 26)); g.fill(ribbon(spline([[752, 540], [772, 625], [786, 670], [770, 715]]), () => 26)); });
+    soft(g, 9, () => { g.fillStyle = '#070506'; g.fill(poly(spline([[585, 560], [600, 640], [588, 690], [570, 640], [585, 560]]))); g.fill(poly(spline([[752, 570], [764, 640], [745, 690], [735, 640], [752, 570]]))); });
+    ink(g, [[562, 620], [553, 660], [556, 700]], 2.4, '#2a0a11'); ink(g, [[772, 640], [779, 670], [770, 700]], 2.4, '#2a0a11');
+  });
+});
+
+capa('Piel', 'bajo', g => {
+  g.fillStyle = '#f3e4dc'; g.fill(SKIN);
+  clipTo(g, SKIN, () => {
+    g.fillStyle = lin(g, 0, 680, 0, 900, [0, 'rgba(214,170,163,.55)'], [1, 'rgba(243,228,220,0)']); g.fillRect(500, 560, 320, 360);
+    // volumen suave: hombros, esternón y clavículas
+    soft(g, 9, () => {
+      g.fillStyle = 'rgba(196,140,136,.65)';
+      g.fill(poly(spline([[540, 700], [575, 745], [640, 830], [684, 915], [600, 860], [530, 760], [540, 700]])));
+      g.fill(ribbon(spline([[668, 775], [672, 830], [680, 890]]), () => 14));
+      g.fill(ribbon(spline([[562, 742], [615, 744], [650, 768]]), () => 12)); g.fill(ribbon(spline([[766, 738], [722, 750], [698, 776]]), () => 12));
+    });
+    // sombra de recorte de la máscara y la capucha (estilo LowTea: borde nítido + borde suave)
+    const sh = poly(spline([[530, 560], [530, 690], [560, 706], [592, 700], [622, 722], [650, 752], [672, 770], [694, 752], [716, 722], [748, 704], [782, 704], [820, 690], [800, 560], [530, 560]]));
+    g.fillStyle = '#cf9d98'; g.fill(sh);
+    soft(g, 8, () => { g.fillStyle = 'rgba(122,62,70,.75)'; g.fill(poly(spline([[540, 600], [580, 690], [625, 712], [668, 748], [712, 712], [752, 690], [800, 600], [540, 600]]))); });
+    soft(g, 5, () => { g.fillStyle = 'rgba(120,62,68,.7)'; g.fill(ribbon(opA.slice(0, 120), () => 16)); g.fill(ribbon(opC.slice(-110), () => 12)); });
+    // luces
+    soft(g, 4, () => { g.fillStyle = 'rgba(255,250,246,.9)'; g.fill(ribbon(spline([[575, 727], [612, 729], [640, 744]]), t => 6 * Math.sin(Math.PI * t))); g.fill(ribbon(spline([[752, 730], [722, 736], [706, 750]]), t => 6 * Math.sin(Math.PI * t))); g.fill(ribbon(spline([[690, 790], [682, 830], [679, 860]]), t => 7 * Math.sin(Math.PI * t))); });
+    // línea: cuello, clavículas, esternón
+    const L = '#4a2228';
+    ink(g, [[586, 655], [582, 678], [570, 700]], 3.4, L); ink(g, [[740, 660], [744, 682], [752, 700]], 3.4, L);
+    ink(g, [[556, 731], [590, 729], [622, 735], [645, 750], [657, 773]], 3.6, L, 0.1, 0.4); ink(g, [[765, 729], [735, 734], [709, 743], [696, 758], [693, 777]], 3.6, L, 0.1, 0.4);
+    ink(g, [[668, 842], [671, 868], [672, 892]], 2.6, L);
+  });
+  ink(g, [[538, 697], [562, 685], [584, 664], [586, 636]], 4, INK, 0.1, 0.1); ink(g, [[794, 694], [764, 681], [741, 664], [743, 636]], 4, INK, 0.1, 0.1);
+});
+
+capa('Tatuajes', 'bajo', g => {
+  // los mismos trazos rojos del dibujo, con borde oscuro y un halo leve
+  clipTo(g, SKIN, () => {
+    const r = trazo('cuerpo', ROJO, 1.6, '#a51f31'), o = trazo('cuerpo', ROJO, 2.6, '#3d0a13', 0.12, 0.34);
+    g.save(); g.globalAlpha = 0.35; g.filter = 'blur(6px)'; g.drawImage(trazo('cuerpo', ROJO, 2, '#c2263a'), 0, 0); g.restore();
+    g.drawImage(o, 0, 0); g.drawImage(r, 0, 0);
+    // brillo interior
+    const hl = mk(), h = hl.getContext('2d'); h.drawImage(r, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = lin(h, 560, 0, 780, 0, [0, '#7c1423'], [0.35, '#c93346'], [0.6, '#a51f31'], [1, '#7c1423']); h.fillRect(500, 560, 320, 380);
+    g.drawImage(hl, 0, 0);
+  });
+});
+
+capa('Mascara sombras y brillos', 'mascara', g => {
+  clipTo(g, MASK, () => {
+    // volumen
+    soft(g, 16, () => {
+      g.fillStyle = 'rgba(8,2,4,.8)'; g.fill(poly([[540, 440], [800, 440], [800, 505], [540, 505]]));
+      g.fill(ribbon(spline([[548, 500], [562, 590], [612, 688], [667, 740]]), () => 22));
+    });
+    soft(g, 12, () => {
+      g.fillStyle = 'rgba(150,34,46,.5)'; g.fill(poly(spline([[690, 575], [728, 572], [748, 590], [735, 622], [704, 632], [686, 606], [690, 575]])));
+      g.fillStyle = 'rgba(150,34,46,.32)'; g.fill(poly(spline([[598, 580], [632, 574], [648, 600], [632, 628], [604, 616], [598, 580]])));
+      g.fillStyle = 'rgba(160,40,50,.4)'; g.fill(poly(spline([[652, 700], [690, 698], [670, 722], [652, 700]])));
+    });
+    // boca: ranura negra limpia, sin dientes, con un resplandor al fondo
+    g.fillStyle = '#050203'; g.fill(MOUTH);
+    clipTo(g, MOUTH, () => { soft(g, 5, () => { g.fillStyle = 'rgba(190,24,42,.55)'; g.fill(ribbon(spline([[590, 634], [622, 674], [667, 696], [712, 674], [744, 634]]), () => 9)); }); });
+    ink(g, [[579, 594], [606, 629], [636, 645], [667, 649], [698, 645], [727, 629], [752, 594]], 3.6, INK, 0.3, 0.3);
+    ink(g, [[598, 640], [618, 666], [643, 684], [667, 691], [692, 684], [716, 667], [736, 640]], 2.6, '#a8323c', 0.4, 0.4);
+    // ojos cerrados: arco negro con filo rojo encendido
+    for (const e of [[[589, 565], [601, 552], [618, 547], [634, 552], [647, 566]], [[689, 566], [702, 552], [719, 547], [735, 552], [746, 565]]]) {
+      ink(g, e.map(p => [p[0], p[1] + 2.5]), 7, '#090304', 0.35, 0.35);
+      soft(g, 4, () => ink(g, e, 6, '#ff2a44', 0.3, 0.3));
+      ink(g, e, 2.8, '#ff5a6a', 0.35, 0.35);
+    }
+    // nariz y reflejos de barniz
+    soft(g, 1.5, () => { ink(g, [[667, 578], [669, 604], [667, 624]], 5, 'rgba(214,92,92,.7)', 0.4, 0.3); });
+    ink(g, [[656, 627], [667, 632], [678, 627]], 2.4, '#0d0305');
+    soft(g, 1.2, () => { ink(g, [[762, 578], [748, 616], [726, 654]], 5, 'rgba(255,190,186,.55)', 0.5, 0.5); ink(g, [[712, 676], [697, 698], [680, 716]], 4, 'rgba(255,190,186,.5)', 0.5, 0.5); ink(g, [[572, 578], [582, 610], [594, 634]], 3, 'rgba(230,120,120,.4)', 0.5, 0.5); });
+  });
+  ink(g, [[554, 525], [565, 585], [585, 634], [614, 684], [643, 721], [667, 734], [692, 721], [722, 681], [750, 630], [768, 588], [781, 530]], 4.6, INK, 0.05, 0.05);
+});
+
+const luces = [   // zonas claras del dibujo en la mitad izquierda
+  [[[335, 738], [360, 727], [389, 719]], [[389, 719], [381, 760], [378, 805], [385, 852], [397, 900], [404, 945], [404, 978]], [[404, 978], [388, 942], [368, 905], [344, 870], [327, 838], [322, 800], [335, 738]]],
+  [[[430, 712], [466, 704], [455, 760], [482, 770]], [[482, 770], [483, 802], [491, 832], [506, 860], [514, 886], [508, 918], [494, 951]], [[494, 951], [489, 922], [481, 888], [466, 857], [445, 820], [433, 782], [430, 745], [430, 712]]],
+  [[[490, 1029], [474, 1056], [463, 1090], [462, 1130], [468, 1180], [478, 1250], [497, 1350]], [[497, 1350], [434, 1366]], [[434, 1366], [440, 1275], [453, 1182], [452, 1130], [445, 1085], [452, 1052], [468, 1037], [490, 1029]]],
+  [[[614, 1012], [597, 1036], [592, 1062], [604, 1100], [610, 1160], [607, 1230], [600, 1285], [605, 1318], [621, 1358]], [[621, 1358], [535, 1350]], [[535, 1350], [556, 1280], [575, 1210], [584, 1150], [578, 1095], [564, 1060], [571, 1038], [590, 1021], [614, 1012]]]
+].map(s => multi(...s));
+const sombras = [ // zonas negras del dibujo en la mitad derecha
+  [[[768, 1006], [755, 1045], [753, 1080], [763, 1112], [786, 1156], [815, 1214], [834, 1265], [843, 1318], [841, 1362]], [[841, 1362], [752, 1362]], [[752, 1362], [762, 1328], [768, 1280], [770, 1222], [764, 1175], [750, 1130], [735, 1086], [732, 1056], [745, 1026], [768, 1006]]],
+  [[[924, 998], [902, 1017], [889, 1052], [887, 1100], [893, 1160], [902, 1175]], [[902, 1175], [930, 1100], [924, 998]]],
+  [[[901, 1225], [894, 1270], [884, 1318], [873, 1362]], [[873, 1362], [930, 1366], [901, 1225]]]
+].map(s => multi(...s));
+
+capa('Abrigo', 'ropa', g => {
+  g.fillStyle = lin(g, 330, 700, 690, 1360, [0, '#24232b'], [0.5, '#1a191f'], [1, '#121116']); g.fill(COAT);
+  clipTo(g, COAT, () => {
+    g.fillStyle = lin(g, 690, 960, 990, 1100, [0, '#3a3943'], [0.45, '#4a4954'], [1, '#2f2e37']); g.fill(PANR);
+    // luces de la mitad izquierda
+    for (const p of luces) {
+      const q = poly(p);
+      soft(g, 7, () => { g.fillStyle = 'rgba(66,65,77,.55)'; g.fill(q); });
+      g.fillStyle = '#41404b'; g.fill(q);
+      clipTo(g, q, () => soft(g, 8, () => { g.strokeStyle = 'rgba(24,23,29,.75)'; g.lineWidth = 12; g.stroke(q); }));
+    }
+    // brillos finos dentro de las luces
+    soft(g, 1.6, () => {
+      ink(g, [[347, 752], [340, 790], [346, 836], [366, 880]], 6, '#70707e', 0.5, 0.6); ink(g, [[446, 780], [462, 826], [486, 868], [496, 910]], 6, '#6a6977', 0.5, 0.6);
+      ink(g, [[578, 1048], [593, 1100], [597, 1160], [589, 1230], [572, 1300]], 6, '#6a6977', 0.4, 0.7); ink(g, [[460, 1060], [457, 1110], [460, 1190], [456, 1270]], 5, '#626170', 0.4, 0.7);
+    });
+    // sombras de la mitad derecha
+    for (const p of sombras) {
+      const q = poly(p);
+      soft(g, 10, () => { g.fillStyle = 'rgba(18,17,22,.6)'; g.fill(q); });
+      g.fillStyle = '#17161b'; g.fill(q);
+    }
+    clipTo(g, PANR, () => {
+      soft(g, 14, () => { g.fillStyle = 'rgba(14,13,18,.6)'; g.fill(ribbon(offset(seam, -4), () => 26)); g.fill(ribbon(cR, () => 30)); g.fillRect(660, 1325, 280, 60); });
+      soft(g, 9, () => { g.fillStyle = 'rgba(112,111,126,.55)'; g.fill(ribbon(spline([[716, 1010], [712, 1100], [722, 1200], [718, 1310]]), t => 26 * Math.sin(Math.PI * t))); g.fill(ribbon(spline([[815, 1040], [826, 1110], [856, 1190], [868, 1290]]), t => 30 * Math.sin(Math.PI * t))); });
+      soft(g, 1.6, () => { ink(g, [[790, 1030], [786, 1075], [806, 1130], [838, 1194], [856, 1262]], 5, '#8b8a99', 0.5, 0.7); ink(g, [[704, 1040], [698, 1110], [702, 1200], [698, 1290]], 4, '#7d7c8b', 0.5, 0.7); });
+    });
+    // pliegues secundarios
+    ink(g, [[520, 990], [545, 1050], [548, 1140], [530, 1240]], 3, '#33323c', 0.5, 0.7); ink(g, [[640, 1000], [642, 1080], [634, 1180], [640, 1280]], 3, '#33323c', 0.5, 0.7);
+    ink(g, [[372, 955], [410, 985], [452, 1000]], 5, '#08070a', 0.1, 0.8); ink(g, [[930, 958], [900, 984], [862, 996]], 4.5, '#121116', 0.1, 0.8);
+    ink(g, [[418, 1021], [446, 1030], [476, 1024]], 4, '#08070a', 0.1, 0.8); ink(g, [[452, 1140], [480, 1160], [498, 1200]], 3.4, '#08070a', 0.1, 0.8);
+    ink(g, [[900, 1140], [872, 1168], [858, 1212]], 3.4, '#17161b', 0.1, 0.8); ink(g, [[668, 1160], [700, 1150], [728, 1160]], 3, '#1d1c22', 0.1, 0.8);
+    // costura del hombro
+    ink(g, [[388, 719], [392, 760], [386, 805]], 2.6, '#0a090c', 0.1, 0.6);
+    // sombra que echan el cuello y la solapa sobre el abrigo
+    soft(g, 9, () => { g.fillStyle = 'rgba(5,4,7,.85)'; g.save(); g.translate(-3, 15); g.fill(LAPL); g.fill(COLL); g.restore(); g.save(); g.translate(5, 13); g.globalAlpha = 0.75; g.fill(LAPR); g.fill(COLR); g.restore(); });
+  });
+  // cierre: borde de la tela, con ribete claro y pespunte
+  ink(g, seam, 5, INK, 0.05, 0.02, true); ink(g, offset(seam, -5), 1.8, '#6f6e7c', 0.1, 0.1, true);
+  g.save(); g.setLineDash([7, 6]); g.lineWidth = 1.6; g.strokeStyle = 'rgba(20,19,24,.8)'; g.stroke((() => { const q = new Path2D(); offset(seam, -15).slice(14).forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); return q; })()); g.restore();
+  // contorno con grosor variable
+  ink(g, cL, 5.4, INK, 0.05, 0.02, true); ink(g, cL2, 6, INK, 0.02, 0.05, true); ink(g, cB, 4.4, INK, 0.05, 0.05, true); ink(g, cR, 5.6, INK, 0.05, 0.02, true); ink(g, cR2, 5, INK, 0.02, 0.05, true);
+});
+
+capa('Emblema', 'ropa', g => {
+  const zona = poly([...cR.slice(-62), ...cR2, [840, 700], [700, 880], [712, 1003], [880, 1003], [904, 985]]);
+  const ram = trazo('vestido', NEGRO, 1.7, '#0b090c');
+  clipTo(g, zona, () => {
+    g.save(); g.globalAlpha = 0.6; g.filter = 'blur(5px)'; g.drawImage(trazo('vestido', NEGRO, 1.7, '#7c1524'), 0, 0); g.restore();
+    g.save(); g.translate(1.6, 1.8); g.globalAlpha = 0.5; g.drawImage(trazo('vestido', NEGRO, 1.7, '#8b8a99'), 0, 0); g.restore();
+    g.drawImage(ram, 0, 0);
+  });
+  const c = [808, 847];
+  soft(g, 5, () => { g.fillStyle = 'rgba(6,5,8,.7)'; g.beginPath(); g.arc(c[0] + 2, c[1] + 4, 64, 0, TAU); g.fill(); });
+  g.fillStyle = INK; g.beginPath(); g.arc(...c, 62, 0, TAU); g.fill();
+  g.fillStyle = rad(g, 822, 830, 62, [0, '#4a4650'], [0.6, '#312d36'], [1, '#1b181f']); g.beginPath(); g.arc(...c, 54, 0, TAU); g.fill();
+  g.strokeStyle = '#6f6e7c'; g.lineWidth = 1.6; g.beginPath(); g.arc(...c, 58, -1.2, 0.9); g.stroke();
+  // pentagrama invertido, como el tuyo
+  const s = q => { const r = 41, m = [809, 846]; q.beginPath(); q.arc(...m, r, 0, TAU); q.closePath(); q.moveTo(m[0], m[1] + r); for (let i = 1; i <= 5; i++) { const a = Math.PI / 2 + i * 2 * TAU / 5; q.lineTo(m[0] + r * Math.cos(a), m[1] + r * Math.sin(a)); } };
+  g.lineJoin = 'round';
+  soft(g, 6, () => { g.strokeStyle = 'rgba(255,40,64,.8)'; g.lineWidth = 7; s(g); g.stroke(); });
+  g.strokeStyle = '#4f0b16'; g.lineWidth = 7; s(g); g.stroke();
+  g.strokeStyle = '#cb2a3e'; g.lineWidth = 4.2; s(g); g.stroke();
+  g.strokeStyle = 'rgba(255,150,156,.75)'; g.lineWidth = 1.2; s(g); g.stroke();
+});
+
+capa('Cuello y solapas', 'ropa', g => {
+  const venas = trazo('vestido', NEGRO, 1.6, '#1f050a');
+  // solapas (rojo vivo)
+  for (const [q, i, o, d] of [[LAPL, lapLi, lapLo, 1], [LAPR, lapRi, lapRo, -1]]) {
+    g.fillStyle = d > 0 ? lin(g, 450, 740, 690, 960, [0, '#a22c3d'], [0.5, '#8f2434'], [1, '#5f1522']) : lin(g, 880, 750, 690, 960, [0, '#cf4555'], [0.5, '#b03243'], [1, '#71192a']);
+    g.fill(q);
+    clipTo(g, q, () => {
+      soft(g, 5, () => { g.fillStyle = 'rgba(62,10,20,.85)'; g.fill(ribbon(i, () => 17)); });
+      soft(g, 1.2, () => ink(g, offset(o, d > 0 ? 5 : -5).slice(8, -14), 3.4, d > 0 ? '#cf5a68' : '#ef8a92', 0.3, 0.4, true));
+      if (d > 0) { ink(g, [[500, 750], [512, 772], [516, 792]], 2.6, '#4d0e1a'); ink(g, [[585, 836], [596, 850], [600, 862]], 2.4, '#4d0e1a'); }
+      else { ink(g, [[828, 768], [822, 782], [810, 800]], 2.6, '#5f1522'); ink(g, [[746, 848], [742, 862], [732, 880]], 2.4, '#5f1522'); }
+    });
+    ink(g, o, 4.6, INK, 0.05, 0.03, true);
+  }
+  ink(g, [[478, 770], [462, 765], [447, 756]], 4.4, INK, 0.05, 0.05); ink(g, [[447, 756], [460, 736], [469, 712]], 4.4, INK, 0.05, 0.05);
+  ink(g, [[880, 771], [869, 753], [854, 736]], 4.4, INK, 0.05, 0.05);
+  // cuello alto (rojo oscuro) con tus venas
+  for (const [q, o, t, d] of [[COLL, colLo, colLt, 1], [COLR, colRo, colRt, -1]]) {
+    g.fillStyle = d > 0 ? lin(g, 440, 640, 640, 900, [0, '#8e2b38'], [0.5, '#7a222f'], [1, '#4c101b']) : lin(g, 890, 640, 700, 900, [0, '#ab3846'], [0.5, '#8d2b38'], [1, '#54121e']);
+    g.fill(q);
+    clipTo(g, q, () => {
+      soft(g, 8, () => { g.fillStyle = 'rgba(34,5,11,.9)'; g.fill(ribbon(hoodPts, () => 26)); });
+      soft(g, 5, () => { g.fillStyle = d > 0 ? 'rgba(178,66,78,.6)' : 'rgba(224,104,114,.65)'; g.fill(ribbon(offset(d > 0 ? spline([[437, 652], [447, 680], [463, 704], [500, 746]]) : spline([[889, 651], [884, 681], [871, 711], [840, 750]]), d > 0 ? -9 : 9), v => 9 * Math.sin(Math.PI * v))); });
+      g.save(); g.translate(1.3, 1.5); g.globalAlpha = 0.55; g.drawImage(trazo('vestido', NEGRO, 1.6, '#d4616e'), 0, 0); g.restore();
+      g.drawImage(venas, 0, 0);
+      soft(g, 1, () => ink(g, offset(t, d > 0 ? -5 : 5), 3, d > 0 ? '#c85866' : '#ec8c94', 0.3, 0.3, true));
+    });
+    ink(g, o, 4.4, INK, 0.05, 0.05, true); ink(g, t, 5, INK, 0.05, 0.03, true);
+  }
+  ink(g, colLs, 5, INK, 0.03, 0.05, true); ink(g, colRs, 5, INK, 0.03, 0.05, true);
+});
+
+const hem = d => [...offset(opA, d), ...offset(opB, d), ...offset(opC, d)];
+capa('Capucha color', 'ropa', g => {
+  clipTo(g, RING, () => {
+    g.fillStyle = lin(g, 510, 0, 820, 0, [0, '#1b1a20'], [0.35, '#24232a'], [0.7, '#33323b'], [1, '#25242b']); g.fillRect(480, 290, 370, 660);
+    // luz grande arriba a la derecha y penumbra a la izquierda
+    soft(g, 20, () => {
+      g.fillStyle = 'rgba(96,95,110,.6)'; g.fill(poly(spline([[688, 335], [735, 352], [766, 405], [786, 480], [770, 500], [742, 440], [706, 400], [684, 380], [688, 335]])));
+      g.fillStyle = 'rgba(8,7,10,.75)'; g.fill(poly(spline([[540, 450], [575, 395], [560, 520], [535, 620], [520, 700], [500, 660], [520, 560], [540, 450]])));
+    });
+    // planos de luz recortados (cel)
+    g.fillStyle = 'rgba(92,91,106,.8)';
+    g.fill(poly(multi([[694, 330], [728, 350], [754, 386], [772, 436], [783, 496]], [[783, 496], [764, 452], [742, 414], [716, 384], [690, 366], [694, 330]])));
+    g.fill(poly(multi([[790, 520], [794, 570], [802, 622], [811, 664]], [[811, 664], [796, 630], [782, 584], [778, 540], [790, 520]])));
+    g.fillStyle = 'rgba(66,65,78,.75)';
+    g.fill(poly(multi([[652, 328], [624, 350], [600, 384], [588, 426]], [[588, 426], [614, 396], [640, 374], [660, 362], [652, 328]])));
+    g.fill(poly(multi([[566, 448], [556, 500], [541, 556], [527, 612]], [[527, 612], [547, 576], [565, 528], [576, 480], [566, 448]])));
+    // sombras de pliegue que nacen de los dos picos y del centro
+    g.fillStyle = 'rgba(9,8,11,.82)';
+    g.fill(poly(multi([[635, 450], [606, 428], [574, 418]], [[574, 418], [610, 417], [640, 434], [651, 480]], [[651, 480], [635, 450]])));
+    g.fill(poly(multi([[722, 450], [747, 430], [771, 424]], [[771, 424], [743, 418], [717, 433], [707, 481]], [[707, 481], [722, 450]])));
+    g.fill(poly(multi([[676, 512], [668, 450], [664, 390], [668, 326]], [[668, 326], [676, 390], [682, 450], [690, 508], [676, 512]])));
+    g.fill(poly(multi([[600, 505], [574, 566], [552, 630], [544, 690]], [[544, 690], [534, 640], [552, 570], [600, 505]])));
+    g.fill(poly(multi([[754, 545], [766, 600], [788, 648], [800, 690]], [[800, 690], [806, 650], [786, 606], [754, 545]])));
+    // la caída sobre el pecho: más oscura, con reflejo rojo del cuello
+    soft(g, 7, () => { g.fillStyle = 'rgba(8,6,9,.7)'; g.fillRect(480, 730, 370, 220); });
+    soft(g, 4, () => { g.fillStyle = 'rgba(168,38,56,.6)'; g.fill(ribbon(hoodPts.slice(14, 150), t => 9 * Math.sin(Math.PI * t))); g.fill(ribbon(hoodPts.slice(390, 500), t => 10 * Math.sin(Math.PI * t))); });
+  }, 'evenodd');
+});
+
+capa('Capucha linea', 'ropa', g => {
+  clipTo(g, RING, () => {
+    // pliegues
+    for (const [p, w] of [[[[640, 445], [612, 420], [583, 404]], 3], [[[717, 445], [742, 422], [766, 412]], 3], [[[588, 455], [566, 500], [551, 555], [534, 612]], 3], [[[767, 440], [780, 500], [784, 560], [797, 620]], 3], [[[548, 700], [556, 730], [585, 768]], 2.6], [[[520, 640], [517, 675], [530, 708]], 3], [[[806, 660], [802, 690], [788, 720]], 3], [[[652, 480], [648, 440], [652, 404]], 2.6], [[[704, 482], [708, 444], [705, 408]], 2.6]])
+      ink(g, p, w, '#09080b', 0.15, 0.8);
+    // costura central con pespunte y dobladillo doble alrededor de la cara
+    ink(g, [[681, 508], [677, 440], [672, 380], [669, 316]], 2.6, '#09080b', 0.1, 0.1);
+    g.save(); g.setLineDash([6, 6]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(134,133,150,.75)';
+    for (const h of [spline([[688, 500], [684, 440], [679, 380], [676, 322]])]) { const q = new Path2D(); h.forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); g.stroke(q); }
+    for (const e of [opA, opB, opC]) { const q = new Path2D(); offset(e, -13).slice(8, -8).forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); g.stroke(q); }
+    g.restore();
+  }, 'evenodd');
+  // canto de la tela
+  for (const e of [opA, opB, opC]) { ink(g, offset(e, -2), 9, INK, 0.05, 0.05, true); ink(g, offset(e, -4), 2.4, e === opC ? '#8c8b9b' : '#5f5e6c', 0.2, 0.2, true); }
+  ink(g, hoodPts, 6, INK, 0.05, 0.05, true);
+  soft(g, 0.8, () => ink(g, offset(hoodPts, 5.5).slice(300, 420), 2.6, '#a3a2b3', 0.4, 0.5, true));
+});
+
+// ---------- pelo anime ----------
+// mechón: eje, ancho máximo, tono (0 fondo, 1 medio, 2 delante), lado de la sombra
+const perfil = (t, r) => t < 0.32 ? r + (1 - r) * Math.sin(t / 0.32 * Math.PI / 2) : Math.pow(1 - (t - 0.32) / 0.68, 0.82);
+const TONO = [['#371a22', '#502a34', '#251017'], ['#5a2f39', '#7f4a54', '#3c1b25'], ['#6d3b46', '#985d67', '#4a232d']];
+function mechon(g, pts, w, z, lado, root = 0.45) {
+  const s = spline(pts, 18), wf = t => w * perfil(t, root), q = ribbon(s, wf);
+  g.lineJoin = 'round'; g.strokeStyle = '#1c0a11'; g.lineWidth = 4.2; g.stroke(q);
+  const a = pts[0], b = pts[pts.length - 1];
+  g.fillStyle = lin(g, a[0], a[1], b[0], b[1], [0, TONO[z][0]], [0.45, TONO[z][1]], [1, TONO[z][0]]); g.fill(q);
+  clipTo(g, q, () => {
+    // sombra recortada en un lado
+    const off = s.map((p, i) => { const n = normal(s, i), k = w * 0.34 * lado; return [p[0] + n[0] * k, p[1] + n[1] * k]; });
+    g.fillStyle = TONO[z][2]; g.fill(ribbon(off, t => w * 0.42));
+    // hebras interiores
+    if (w > 15) { ink(g, offset(s, -w * 0.08 * lado).slice(12, -8), 1.5, TONO[z][2], 0.4, 0.6, true); }
+    // brillo en picos (anillo anime)
+    if (z > 0) {
+      const n = s.length - 1, at = (t, k) => { const i = Math.round(t * n), m = normal(s, i); return [s[i][0] - m[0] * w * k * lado, s[i][1] - m[1] * w * k * lado]; };
+      g.fillStyle = z > 1 ? '#f0b9c0' : '#c98592';
+      g.fill(poly([at(0.24, 0.44), at(0.30, 0.30), at(0.22, 0.20), at(0.33, 0.10), at(0.27, 0.0), at(0.42, 0.06), at(0.38, 0.18), at(0.56, 0.26), at(0.46, 0.36), at(0.50, 0.46)]));
+    }
+  });
+}
+const ATRAS = [
+  [[[574, 520], [560, 585], [553, 640], [566, 716]], 24, 0, 1], [[[588, 530], [574, 590], [570, 640], [579, 690]], 17, 1, 1],
+  [[[757, 520], [769, 590], [777, 645], [764, 716]], 24, 0, -1], [[[750, 540], [760, 600], [760, 645], [749, 692]], 16, 1, -1]
+];
+const FLEQ = [
+  [[[668, 470], [664, 512], [659, 545], [664, 572]], 17, 0, 1], [[[704, 470], [711, 505], [721, 534]], 15, 0, -1],
+  [[[730, 455], [750, 505], [761, 555], [766, 610]], 22, 1, -1], [[[726, 455], [738, 495], [744, 525], [754, 556]], 12, 1, -1],
+  [[[632, 458], [619, 492], [613, 512], [618, 535]], 11, 1, 1],
+  [[[700, 480], [696, 530], [682, 566], [656, 599]], 17, 1, 1], [[[656, 480], [661, 520], [648, 562], [620, 604]], 15, 1, 1],
+  [[[634, 455], [608, 500], [582, 550], [560, 612]], 28, 2, 1],
+  [[[638, 455], [643, 500], [656, 536], [684, 569]], 24, 2, 1], [[[678, 490], [684, 543], [707, 592], [755, 629]], 22, 2, 1],
+  [[[722, 453], [718, 495], [706, 532], [686, 570]], 28, 2, -1]
+];
+const FUERA = [[[[637, 452], [608, 478], [577, 506], [538, 521]], 27, 2, -1, 0.2], [[[721, 452], [738, 490], [762, 515], [798, 507]], 26, 2, 1, 0.2]];
+
+capa('Pelo sombra', 'mascara2', g => {   // sombra que echa el flequillo sobre la máscara
+  clipTo(g, MASK, () => { g.save(); g.translate(5, 10); g.filter = 'blur(2.5px)'; g.fillStyle = 'rgba(10,2,5,.62)'; for (const m of FLEQ) g.fill(ribbon(spline(m[0], 18), t => m[1] * perfil(t, 0.45))); g.restore(); });
+});
+capa('Pelo', 'pelo', g => {
+  clipTo(g, OPEN, () => {
+    // masa de pelo bajo el pico de la capucha
+    g.fillStyle = '#27101a'; g.fill(poly([[585, 440], [770, 440], [768, 540], [753, 505], [742, 522], [732, 500], [719, 519], [706, 506], [692, 540], [680, 514], [668, 540], [656, 508], [643, 522], [632, 500], [617, 520], [603, 506], [582, 550]]));
+    for (const m of ATRAS) mechon(g, ...m);
+    for (const m of FLEQ) mechon(g, ...m);
+    // sombra de la capucha en las raíces
+    soft(g, 7, () => { g.fillStyle = 'rgba(12,3,8,.8)'; g.fill(ribbon(opB, () => 30)); g.fill(ribbon(opA.slice(-60), () => 16)); g.fill(ribbon(opC.slice(0, 60), () => 16)); });
+  });
+  // los dos mechones que se escapan por encima de la capucha
+  for (const m of FUERA) {
+    const q = ribbon(spline(m[0], 18), t => m[1] * perfil(t, 0.2));
+    g.save(); g.translate(1, 7); g.filter = 'blur(4px)'; g.fillStyle = 'rgba(4,2,4,.6)'; g.fill(q); g.restore();
+    mechon(g, ...m);
+  }
+});
+
+// ---------- salida ----------
+function packRow(d, a, n, out) {       // PackBits (RLE de PSD)
+  const st = out.length; let i = 0;
+  while (i < n) {
+    let r = 1; while (i + r < n && r < 128 && d[a + i + r] === d[a + i]) r++;
+    if (r > 2) { out.push(257 - r, d[a + i]); i += r; continue; }
+    let k = i; while (k < n && k - i < 128 && !(k + 2 < n && d[a + k] === d[a + k + 1] && d[a + k] === d[a + k + 2])) k++;
+    out.push(k - i - 1); for (let j = i; j < k; j++) out.push(d[a + j]); i = k;
+  }
+  return out.length - st;
+}
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+function plano(p, x0, y0, w, h, ch) { const o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[y * w + x] = p[((y + y0) * W + x + x0) * 4 + ch]; return o; }
+function rle(pl, w, h) { const n = [], o = []; for (let y = 0; y < h; y++) n.push(packRow(pl, y * w, w, o)); return { n, d: b64(Uint8Array.from(o)) }; }
+(async () => {
+  try {
+    await Promise.all(Object.keys(DATOS).map(load));
+    const comp = mk(), cg = comp.getContext('2d', { willReadFrequently: true }); cg.fillStyle = '#fff'; cg.fillRect(0, 0, W, H);
+    const hechas = CAPAS.map(c => { const k = mk(); c.fn(k.getContext('2d', { willReadFrequently: true })); return { name: c.name, pos: c.pos, k }; });
+    const pon = p => hechas.filter(h => h.pos === p).forEach(h => cg.drawImage(h.k, 0, 0));
+    pon('bajo'); cg.drawImage(IM.mascara, 0, 0); pon('mascara'); pon('mascara2'); pon('ropa'); pon('pelo');
+    document.body.appendChild(comp);
+    if (window.SOLO_VER) return;
+    const res = { capas: [] };
+    for (const h of hechas) {
+      const p = h.k.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1; }
+      const w = x1 - x0, hh = y1 - y0;
+      res.capas.push({ name: h.name, pos: h.pos, box: [x0, y0, x1, y1], ch: [3, 0, 1, 2].map(c => rle(plano(p, x0, y0, w, hh, c), w, hh)) });
+    }
+    const p = cg.getImageData(0, 0, W, H).data; res.comp = [0, 1, 2].map(c => rle(plano(p, 0, 0, W, H, c), W, H));
+    const o = document.createElement('pre'); o.id = 'res'; o.textContent = '@@' + JSON.stringify(res) + '@@'; document.body.appendChild(o);
+  } catch (e) { const o = document.createElement('pre'); o.textContent = '@@{"error":' + JSON.stringify(String(e.stack || e)) + '}@@'; o.style.display = 'block'; document.body.appendChild(o); }
+})();
+</script></body></html>
