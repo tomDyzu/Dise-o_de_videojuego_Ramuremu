@@ -134,6 +134,12 @@
         }
         case 'pacto':
           return ask({ title: t('u.pactoT', { p: P, dice: data.dice.join('+'), sum: data.sum }), text: t('u.pactoX', { need: data.need, cost: data.cost, hp: data.hp, tot: data.sum + data.need }), options: [{ label: t('u.pactoYes', { cost: data.cost }), value: true, primary: true }, { label: t('u.pactoNo'), value: false }] });
+        case 'manoOculta': {
+          // LowTea: una opción por cambio distinto, primero los que le convienen
+          const seen = new Set(), list = data.swaps.slice().sort((a, b) => b.gain - a.gain).filter(s => { const k = s.old + '>' + s.v; return !seen.has(k) && seen.add(k); });
+          const opts = list.map(s => ({ label: t('u.swapOpt', { old: s.old, v: s.v, eff: s.effect }), value: s, primary: s.gain > 0 }));
+          return ask({ title: t('u.swapT', { p: P, who: data.who, what: data.what, dice: data.dice.join(' · '), now: data.now }), text: t('u.swapX'), options: opts.concat([{ label: t('u.swapNo'), value: null }]) });
+        }
         case 'dropCell':
           return ask({ title: t('u.dropCellT', { p: P }), options: data.cells.map(c => ({ label: coord(c.x, c.y), value: c })) });
       }
@@ -405,7 +411,7 @@
         return h('span', { class: c.dead ? 'dead' : (p.active === k ? 'act' : '') }, `${c.name} ${c.dead ? '☠' : c.hp + '/' + c.maxHp}`);
       })));
       if (act) box.append(charBlock(act, false));
-      const diceTxt = p.dice.map((v, i) => v + (p.kept[i] ? '*' : '')).join(' · ');
+      const diceTxt = p.dice.map((v, i) => v + (p.kept[i] || (p.keptFromLast[i] && !(game.turn && game.turn.pid === p.id && game.turn.diceUsed[i])) ? '*' : '')).join(' · ');
       box.append(h('div', { class: 'muted' }, t('u.handInfo', { n: p.hand.length, d: diceTxt })));
       if (showBoth && !(game.turn && game.turn.pid === p.id)) box.append(handList(p.id, false));
       wrap.append(box);

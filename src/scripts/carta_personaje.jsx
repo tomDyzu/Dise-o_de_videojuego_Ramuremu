@@ -12,7 +12,7 @@
 
 var CARDS = {
   LowTea: {
-    hp: 12,
+    hp: 16,
     art: 'Personajes/LowTea.PNG',
     face: { file: 'Personajes/LowTea.PNG', crop: [310, 285, 770, 745] },   // recorte cuadrado de la cara
     quote: '« Quelle honte! Me he quedado\rcon ganas de más, seras mi\rsiguiente merveilleux dessert ? »',
@@ -27,13 +27,13 @@ var CARDS = {
     // Cada habilidad: título y líneas. En las líneas, {i:'Icono'} pone un PNG de Elements en lugar de una palabra.
     abilities: [
       { title: 'Clasista', lines: [['No equipa', { i: 'Vest' }, 'ni', { i: 'Backbag' }, 'de nivel 1.']] },
-      { title: 'Elegancia suprema', lines: [['Al recibir', { i: 'Attack' }, 'tira un', { i: 'Dice' }, ': con 5–6'],
+      { title: 'Elegancia suprema', lines: [['Al recibir', { i: 'Attack' }, 'tira un', { i: 'Dice' }, ': con 6'],
                                             ['lo esquiva y se cura 5', { i: 'Heart' }, '.']] },
       { title: 'Mano oculta', lines: [['Gasta un', { i: 'Dice' }, 'guardado y pon su valor'],
                                       ['en tu otro', { i: 'Dice' }, 'o en uno de un rival.']] },
     ],
     duo: { title: 'Gentileza', lines: [['Cuando esquivas, tu aliado también'],
-                                       ['se cura 5', { i: 'Heart' }, '.']] },
+                                       ['se cura 3', { i: 'Heart' }, '.']] },
   },
 };
 

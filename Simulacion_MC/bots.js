@@ -230,7 +230,15 @@
           return d.cells.slice().sort((a, b) => sc(b) - sc(a))[0];
         }
         case 'draw': return this.drawChoice(g, pid, d.options);
-        case 'keepDice': return d.dice.filter(x => x.v >= 4).map(x => x.i);
+        case 'keepDice': {
+          // a LowTea también le sirven los bajos, para estropear tiradas del rival (Mano oculta)
+          const lt = (g.activeChar(pid) || {}).key === 'lowtea';
+          return d.dice.filter(x => x.v >= 4 || (lt && x.v <= 2)).map(x => x.i);
+        }
+        case 'manoOculta': {
+          const six = s => (g.charCfg('lowtea').dodgeOn.includes(s.v) ? 1 : 0);   // si da igual, se guarda el 6
+          return d.swaps.filter(s => s.gain > 0).sort((a, b) => b.gain - a.gain || six(a) - six(b))[0] || null;
+        }
         case 'discardDown': return this.worstCards(g, pid, d.n);
         case 'revive': return true;
         case 'pacto': return d.hp - d.cost >= 4;
@@ -313,6 +321,7 @@
       if (ch.key === 'lowtea' && !t.mode) {
         for (const j of [0, 1]) {
           if (!p.keptFromLast[j] || t.diceUsed[j]) continue;
+          if (g.charCfg('lowtea').dodgeOn.includes(p.dice[j])) continue;   // un 6 vale más para esquivar
           if (p.dice[j] > p.dice[1 - j] + 1) { await g.manoOculta(j); break; }
           if (p.dice[j] <= 2) {
             const best = g.manoOcultaTargets(pid).filter(o => o.v >= 5).sort((a, b) => b.v - a.v)[0];
@@ -367,7 +376,9 @@
         ];
       let best = { score: this.evalCell(g, pid, ch.x, ch.y), mode: null, dest: null };
       const cache = new Map();
+      const du = g.turn.diceUsed;     // un dado gastado con Mano oculta ya no sirve para moverse
       for (const m of modes) {
+        if ((du[0] && (m.mode === 'd0' || m.mode === 'sum')) || (du[1] && (m.mode === 'd1' || m.mode === 'sum'))) continue;
         for (const [k, d] of g.reachableWith(ch, m.steps)) {
           if (!cache.has(k)) { const [x, y] = k.split(',').map(Number); cache.set(k, this.evalCell(g, pid, x, y)); }
           const s = cache.get(k) - m.cost - d * 0.01;

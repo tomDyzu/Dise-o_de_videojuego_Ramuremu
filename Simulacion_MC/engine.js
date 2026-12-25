@@ -115,7 +115,7 @@
         id: i, team: i % 2, tag: (i % 2 ? 'B' : 'A') + (this.duo ? Math.floor(i / 2) + 1 : ''),
         name: (names && names[i]) || null,
         roster: [], chars: {}, active: null, hand: [], out: false,
-        dice: [1, 1], kept: [false, false], keptFromLast: [false, false], order: i + 1,
+        dice: [1, 1], kept: [false, false], keptFromLast: [false, false], spent: [false, false], order: i + 1,
       }));
       for (const p of this.players) if (!p.name) p.name = this.duo ? T('u.player', { x: p.tag }) : T(p.team ? 'u.pB' : 'u.pA');
       this.teams = [0, 1].map(t => ({ id: t, pids: this.players.filter(p => p.team === t).map(p => p.id), roster: [] }));
@@ -315,6 +315,7 @@
     startRound() {
       for (const p of this.players) {
         for (let i = 0; i < 2; i++) {
+          p.spent[i] = false;             // gastado con Mano oculta: no sirve para nada más esta ronda
           p.keptFromLast[i] = p.kept[i];
           if (!p.kept[i]) p.dice[i] = this.d6();
         }
@@ -333,7 +334,7 @@
     async beginTurn(pid) {
       const p = this.players[pid], ch = this.activeChar(pid);
       this.turn = {
-        pid, ended: false, mode: null, base: 0, used: 0, diceUsed: [false, false],
+        pid, ended: false, mode: null, base: 0, used: 0, diceUsed: p.spent.slice(),
         dominio: false, recarga: false, manoOculta: false, hbSuccess: false, passCard: false,
       };
       if (ch.gladiadorActive) ch.gladiadorTurnStarted = true;
@@ -365,6 +366,7 @@
       if (this.winner != null) { this.turn = null; return; }
       const ch = this.activeChar(pid);
       p.kept = [false, false];
+      p.keptFromLast = [false, false];
       if (ch && ch.key !== 'rino' && t) {
         const unused = [0, 1].filter(i => !t.diceUsed[i]);
         if (unused.length) {
@@ -472,7 +474,9 @@
         ch.x = x; ch.y = y;
       });
     }
-    // LowTea — Mano oculta: gasta un dado guardado (de la ronda anterior y sin usar) para poner su valor
+    // LowTea — Mano oculta. Tiene dos usos y cada uno gasta un dado guardado:
+    //  a) swapRoll: cambiar un dado recién tirado, suyo o de un rival (disparo o habilidad), en cualquier turno.
+    //  b) manoOculta: en su turno, cambiar un dado de movimiento. Pone el valor
     // en su otro dado (sin usar) o en un dado de un rival que todavía cuente:
     //  - rival que aún no ha jugado esta ronda: cualquiera de sus 2 dados;
     //  - rival que ya ha jugado: los dados que se ha guardado para la ronda siguiente.
@@ -505,9 +509,49 @@
           this.log(T('l.manoOcultaEnemy', { p: e.name, old, v }));
         }
         // el dado guardado se gasta
-        t.diceUsed[from] = true; p.keptFromLast[from] = false;
+        this.spendKept(t.pid, from);
         t.manoOculta = true;
       });
+    }
+    spendKept(pid, i) {
+      const p = this.players[pid];
+      p.kept[i] = p.keptFromLast[i] = false;
+      p.spent[i] = true;
+      if (this.turn && this.turn.pid === pid) this.turn.diceUsed[i] = true;
+    }
+    // Dados guardados que LowTea todavía puede gastar, sea el turno de quien sea
+    hiddenDice(pid) {
+      const ch = this.activeChar(pid), p = this.players[pid];
+      if (!ch || ch.key !== 'lowtea' || !ch.onBoard || ch.dead) return [];
+      const mine = this.turn && this.turn.pid === pid;
+      return [0, 1].filter(i => p.kept[i] || (p.keptFromLast[i] && !(mine && this.turn.diceUsed[i])));
+    }
+    // Justo después de una tirada, LowTea puede cambiar uno de los dados por uno guardado.
+    //  - dice se modifica; effect(dice) = texto del resultado; value(dice) = cuánto le gusta a quien tira.
+    //  - No se aplica a las tiradas de un compañero. Solo se pregunta si algún cambio le conviene.
+    async swapRoll(who, dice, what, effect, value) {
+      for (const p of this.players) {
+        for (;;) {
+          const kept = this.hiddenDice(p.id);
+          if (!kept.length) break;
+          const lt = this.activeChar(p.id);
+          if (lt !== who && this.sameTeam(lt, who)) break;
+          const now = effect(dice), swaps = [];
+          for (let k = 0; k < dice.length; k++) for (const i of kept) {
+            const nd = dice.slice(); nd[k] = p.dice[i];
+            const eff = effect(nd);
+            if (eff !== now) swaps.push({ k, i, old: dice[k], v: p.dice[i], effect: eff, gain: (value(nd) - value(dice)) * (lt === who ? 1 : -1) });
+          }
+          if (!swaps.some(s => s.gain > 0)) break;
+          const ans = await this.decide(p.id, 'manoOculta', { who: who.name, what, dice: dice.slice(), now, swaps });
+          const s = ans && swaps.find(s => s.k === ans.k && s.i === ans.i);
+          if (!s) break;
+          dice[s.k] = s.v;
+          this.spendKept(p.id, s.i);
+          this.log(T('l.manoSwap', { c: lt.name, old: s.old, v: s.v, who: who.name, what, eff: s.effect }));
+          this.emit();
+        }
+      }
     }
 
     // ---------------- línea de tiro ----------------
@@ -572,9 +616,8 @@
         let hits = 0; const rolls = [];
         for (let i = 0; i < n; i++) {
           if (w.ammo) this.consumeAmmo(pid, w.ammo);
-          const r = await this.rollHit(ch, w, info.dist);
-          rolls.push(r.txt); if (r.hit) hits++;
         }
+        for (const r of await this.rollShots(ch, w, info.dist, n)) { rolls.push(r.txt); if (r.hit) hits++; }
         const per = (ch.key === 'nocturne' && wkind === 'daga') ? this.charCfg('nocturne').dagaDmg : w.dmg;
         this.stats.shots[pid] += n; this.stats.hits[pid] += hits;
         const ws = this.weaponStat(wkind); ws.uses++; ws.shots += n; ws.hits += hits;
@@ -588,16 +631,23 @@
         this.turn.ended = true;
       });
     }
-    async rollHit(ch, w, dist) {
-      if (ch.key === 'heartbeat') return this.rollHeartbeat(ch);
-      if (!w.hitOn || (w.autoHitWithin && dist <= w.autoHitWithin)) return { hit: true, txt: 'auto' };
-      const r = this.d6();
-      return { hit: w.hitOn.includes(r), txt: String(r) + (w.hitOn.includes(r) ? '✓' : '✗') };
+    // Tira todos los disparos del ataque (juntos, para que Mano oculta pueda elegir cuál cambiar)
+    async rollShots(ch, w, dist, n) {
+      const res = [];
+      if (ch.key === 'heartbeat') { for (let i = 0; i < n; i++) res.push(await this.rollHeartbeat(ch)); return res; }
+      if (!w.hitOn || (w.autoHitWithin && dist <= w.autoHitWithin)) { for (let i = 0; i < n; i++) res.push({ hit: true, txt: 'auto' }); return res; }
+      const dice = []; for (let i = 0; i < n; i++) dice.push(this.d6());
+      const count = l => l.filter(r => w.hitOn.includes(r)).length;
+      await this.swapRoll(ch, dice, T('m.shoot', { w: wName(ch.equip.weapon.kind, this.cfg) }),
+        l => (n === 1 ? T(count(l) ? 'm.hit' : 'm.miss') : T('m.hits', { h: count(l), n })), count);
+      return dice.map(r => ({ hit: w.hitOn.includes(r), txt: String(r) + (w.hitOn.includes(r) ? '✓' : '✗') }));
     }
     async rollHeartbeat(ch) {
       const t = this.turn;
       if (t.hbSuccess) return { hit: true, txt: '666↺' };
-      const a = this.d6(), b = this.d6(), c = this.d6(), sum = a + b + c;
+      const dice = [this.d6(), this.d6(), this.d6()], rest = l => (l[0] + l[1] + l[2]) % 6;
+      await this.swapRoll(ch, dice, T('m.666'), l => T(rest(l) ? 'm.miss' : 'm.hit'), l => (rest(l) ? rest(l) - 6 : 10));
+      const [a, b, c] = dice, sum = a + b + c;
       if (sum % 6 === 0) { t.hbSuccess = true; return { hit: true, txt: `${a}+${b}+${c}=${sum}✓` }; }
       // Pacto de almas: cada `pactoRate` HP pagados suman +1; siempre le queda al menos 1 HP
       const need = 6 - (sum % 6), cost = need * this.charCfg('heartbeat').pactoRate;
@@ -677,12 +727,16 @@
         d = Math.max(0, d);
       }
       if (d > 0 && tgt.key === 'rino') {
-        const r = this.d6();
+        const dice = [this.d6()], dbl = l => CH.rino.doubleOn.includes(l[0]);
+        await this.swapRoll(tgt, dice, T('m.atlas'), l => (dbl(l) ? T('m.mult', { n: CH.rino.doubleMult }) : T('m.less', { n: CH.rino.atlasReduce })), l => (dbl(l) ? 0 : 1));
+        const r = dice[0];
         if (CH.rino.doubleOn.includes(r)) { d *= CH.rino.doubleMult; parts.push(T('p.atlas2', { n: CH.rino.doubleMult, r })); }
         else { d = Math.max(0, d - CH.rino.atlasReduce); parts.push(T('p.atlas', { r, n: CH.rino.atlasReduce })); }
       }
       if (d > 0 && tgt.key === 'lowtea') {
-        const r = this.d6();
+        const dice = [this.d6()], dod = l => CH.lowtea.dodgeOn.includes(l[0]);
+        await this.swapRoll(tgt, dice, T('m.eleg'), l => T(dod(l) ? 'm.dodge' : 'm.noDodge'), l => (dod(l) ? 1 : 0));
+        const r = dice[0];
         if (CH.lowtea.dodgeOn.includes(r)) {
           const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + CH.lowtea.dodgeHeal);
           this.log(T('l.dodge', { t: tgt.name, r, h: tgt.hp - before, parts: parts.join(' ') }));
@@ -710,16 +764,18 @@
       }
       await this.afterHpLoss(tgt, src, before);
       if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'nocturne') await this.disfraz(tgt);
-      if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'showmaker') this.capaMagica(tgt, src, opts.weapon);
+      if (tgt.onBoard && !tgt.dead && tgt.hp > 0 && tgt.key === 'showmaker') await this.capaMagica(tgt, src, opts.weapon);
       return d;
     }
     // ShowMaker — Capa mágica: si recibe daño de un arma equipada de un rival y sigue vivo, tira un dado;
     // con 4–6 le roba esa arma (va a su mano). No cuenta la granada ni la Bendición (no son armas equipadas).
-    capaMagica(sm, src, wkind) {
+    async capaMagica(sm, src, wkind) {
       if (!src || src === sm || this.sameTeam(src, sm) || this.winner != null) return;
       const wc = src.equip.weapon;
       if (!wc || wc.kind !== wkind) return;
-      const r = this.d6(), wn = wName(wc.kind, this.cfg);
+      const dice = [this.d6()], ok = l => this.charCfg('showmaker').capaOn.includes(l[0]);
+      await this.swapRoll(sm, dice, T('m.capa'), l => T(ok(l) ? 'm.steal' : 'm.noSteal'), l => (ok(l) ? 1 : 0));
+      const r = dice[0], wn = wName(wc.kind, this.cfg);
       if (!this.charCfg('showmaker').capaOn.includes(r)) { this.log(T('l.capaFail', { c: sm.name, r })); return; }
       src.equip.weapon = null;
       this.players[sm.owner].hand.push(wc);
