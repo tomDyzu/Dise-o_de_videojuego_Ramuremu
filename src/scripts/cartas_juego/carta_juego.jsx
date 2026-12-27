@@ -50,7 +50,7 @@ var CARDS = {
                text: ['Hasta 2 disparos.', ['Acierta con', { i: 'Dice' }, '5 o 6.'], 'En tu 3×3 acierta siempre.', ['Munición pesada', { i: 'Bullet' }]] },
   AWM:       { deck: 'eq', type: 'Weapons', title: ['AWM', ''], accent: '5d6e2f', art: 'Cartas_arte/AWM.png', artMax: [860, 440],
                stats: ['8', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '∞', '  ', '−2', { i: 'Traces' }],
-               text: ['1 disparo: acierta siempre.', 'No dispara dentro de tu 5×5.', ['Atraviesa 1', { i: 'Wall' }, '.'], ['Munición pesada', { i: 'Bullet' }]] },
+               text: ['1 disparo: acierta siempre.', 'No dispara dentro de tu 5×5.', ['Atraviesa 1', { i: 'Wall' }, 'o 1', { i: 'Drop' }, '.'], ['Munición pesada', { i: 'Bullet' }]] },
   Daga:      { deck: 'eq', type: 'Weapons', title: ['Daga', ''], accent: '52606d', art: 'Cartas_arte/Daga.png', artMax: [760, 440],
                stats: ['4', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '3×3', '  ', '+2', { i: 'Traces' }],
                text: ['1 golpe: acierta siempre.', ['Ignora el', { i: 'Vest' }, '.'], 'No usa munición.'] },

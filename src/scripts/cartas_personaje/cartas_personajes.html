@@ -1,0 +1,219 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Cartas de personaje (menos LowTea)</title>
+<style>html,body{margin:0;background:#fff;overflow:hidden}canvas{display:block;float:left}pre{display:none}</style></head><body>
+<!-- Datos, colores y maquetación de las cartas de personaje. Lo ejecuta montar_cartas.py con Edge.
+     Mismas medidas que la carta de LowTea (1360×1860 a 508 ppp). LowTea NO se genera aquí: está hecha a mano. -->
+<script>/*DATOS*/</script>
+<script>
+// ===== Habilidades: [Icono] pone un PNG de src/Elements; el salto de línea es automático ('|' lo fuerza) =====
+const CARTAS = {
+  Heartbeat: { hp: 16,
+    tema: { bg: '#cf2b3c', bg2: '#6a0a17', ray: '#e65767', main: '#b3142b', title: '#8c0f22', sep: '#f0c4ca', faceBg: '#f8dfe2', name: '#ffffff', line: '#f0cf63', gem: ['#ff8f98', '#c4122a', '#4f0612'] },
+    hab: [['666', 'Para acertar tira 3 [Dice]: la suma debe ser múltiplo de 6. Un acierto vale para todo el resto del turno.'],
+          ['Pacto de almas', 'Cada 3 [Heart] que pagas dan +1 a la tirada (te queda mínimo 1 [Heart]). No puedes recibir curación ni revivir.'],
+          ['Condenación', 'Causas [Attack] ×2 y te curas|tantos [Heart] como el [Attack] final.']] },
+  Nocturne: { hp: 20,
+    tema: { bg: '#d9dbdf', bg2: '#83878f', ray: '#c3c6cc', main: '#6d727b', title: '#383c44', sep: '#d5d8dc', faceBg: '#e6e8eb', name: '#2c2f36', line: '#6d727b', gem: ['#eef0f3', '#7d828b', '#2c2f36'] },
+    hab: [['Sangre fría', 'Solo puedes usar la daga: hace 8 [Attack].|Al entrar, busca una daga.'],
+          ['Disfraz', 'Al recibir [Attack] vuelves a uno de tus inicios.'],
+          ['Camuflaje', 'No puedes equipar [Backbag].|Solo robas 1 [Cards] por turno.']] },
+  Baraquiel: { hp: 20,
+    tema: { bg: '#ffffff', bg2: '#edf1f6', ray: '#e9eef4', main: '#b7c1ce', title: '#56637a', sep: '#e3e8ee', faceBg: '#f3f6f9', name: '#56637a', line: '#b7c1ce', gem: ['#ffffff', '#dfe9f5', '#93a6bd'] },
+    hab: [['Bendición', 'Tus curaciones curan +2 [Heart] y todos los rivales pierden 1 [Heart] directo.|Al entrar, busca un botiquín.'],
+          ['Pacifista', 'Causas −2 [Attack].'],
+          ['Pureza', 'Puedes revivir con una venda (4 [Heart]) o con un botiquín (6 [Heart]).']],
+    duo: ['Orar', 'Puedes usar tus curaciones en tu aliado, a cualquier distancia.'] },
+  Rino: { hp: 35,
+    tema: { bg: '#6b452d', bg2: '#2c180d', ray: '#83593d', main: '#5d3a23', title: '#4d2d18', sep: '#dccbbd', faceBg: '#efe4da', name: '#fff4e4', line: '#e6c26a', gem: ['#d59a6a', '#6b3f20', '#2a1408'] },
+    hab: [['Vanguardia', 'No tiras [Dice]: mueves hasta 5 [Traces] cada ronda. No puedes equipar la daga.'],
+          ['Atlas', 'Tus [Vest] no se gastan. Al recibir [Attack] tira un [Dice]: con 6 recibes ×2; si no, −1.'],
+          ['Corazón de acero', 'No puedes usar cartas de curación,|pero sí revivir y que te curen.']] },
+  Captain: { hp: 16,
+    tema: { bg: '#2c6a47', bg2: '#0c2c1b', ray: '#3d8259', main: '#1f5637', title: '#17452b', sep: '#c5d9cd', faceBg: '#e0ece5', name: '#f3fff7', line: '#e6c96a', gem: ['#7fd6a2', '#1c7a48', '#07301a'] },
+    hab: [['Gladiador', '1 vez: con 0 [Heart] sigues vivo hasta acabar tu siguiente turno. Si dejas a un rival a 0 [Heart], revives con 10 [Heart].|No revives con botiquín.'],
+          ['Héroe', 'Al matar, te curas del todo y robas 3 [Equipment] y 3 [Items].'],
+          ['Visión', 'Eliges dónde caen los [Drop].']] },
+  ShowMaker: { hp: 20,
+    tema: { bg: '#2b4c9b', bg2: '#0a1743', ray: '#3f63b8', main: '#1f3b85', title: '#182f6e', sep: '#c6d0e8', faceBg: '#e0e6f4', name: '#f4f7ff', line: '#e6c96a', gem: ['#8fb0ff', '#2347a8', '#081647'] },
+    hab: [['Dominio', '1 vez por turno: descarta 2 [Cards]|y busca 1 [Items] a elegir.'],
+          ['Secreto', 'Tu [Equipment] está oculto hasta que se usa o se descarta. Tus [Weapons] se gastan al usarlas una vez.'],
+          ['Luces y acción', 'Te mueves a través de [Wall] y [Window] (acabas en una casilla libre).'],
+          ['Capa mágica', 'Si un rival te hace [Attack] con un arma y vives, tira un [Dice]: con 4–6 se la robas (a tu mano).']],
+    duo: ['¡¡¡Sorpresa!!!', '1 vez por partida: cambias tu posición con la de tu aliado. No acaba tu turno.'] },
+  Calamity: { hp: 16,
+    tema: { bg: '#f1e7fc', bg2: '#b292da', ray: '#dcc8f3', main: '#9a73cb', title: '#5d3592', sep: '#e4d6f4', faceBg: '#f2eafb', name: '#53308a', line: '#9a73cb', gem: ['#efdcff', '#9d6fd6', '#452070'] },
+    hab: [['Arsenal', 'Al empezar tu turno robas 1 [Equipment] extra.'],
+          ['Recarga', '1 vez por turno: descarta 2 [Equipment]|y roba 1 [Items].'],
+          ['Lealtad', 'La primera [Weapons] que equipes es la única que puedes usar en toda la partida.']],
+    duo: ['Experiencia madura', 'Puedes pasar 1 [Equipment] a tu aliado a cualquier distancia|(sigue siendo 1 carta por turno).'] },
+  Powder: { hp: 20,
+    tema: { bg: '#ffbf73', bg2: '#ee7a12', ray: '#ffd6a0', main: '#ee7a12', title: '#b04c00', sep: '#fbd9b5', faceBg: '#fff0de', name: '#7d3300', line: '#b04c00', gem: ['#ffd9a0', '#f07a10', '#7a3200'] },
+    hab: [['Fuegos artificiales', 'Lanzas [Granade] sin límite por turno:|no acaban tu turno.|Al entrar, busca una [Granade].'],
+          ['Coleccionista', 'Al empezar tu turno robas 1 [Items] extra. Al matar (rival o aliado) robas 5 [Items].'],
+          ['Rebelde', 'Recibes +1 [Attack]. No puedes equipar [Vest].']] },
+};
+const FRASE = '« Frase pendiente »', TEXTO = '#2a2330';
+
+// ===== Medidas (las de carta_personaje.jsx) =====
+const W = 1360, H = 1860, F1 = 108, F2 = 124, M = 150;
+const FS = 240, FB = 10, HS = 236, HX = W - M - HS + 6, HY = M + 2;
+const PX1 = M, PY1 = M + FS + 62, PX2 = W - M, PY2 = H - F1 - 50, X0 = PX1 + 46, X1 = PX2 - 46;
+const LOGO = { x: 1012, y: 1566 };                 // esquina que ocupa el logo de Ramuremu
+const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const mg = mk().getContext('2d');
+const fuente = (size, bold) => `${bold ? 'bold ' : ''}${size}px Tahoma`;
+const der = (s, size, bold) => { mg.font = fuente(size, bold); return mg.measureText(s).actualBoundingBoxRight; };
+const IM = {};
+const carga = (k, u) => new Promise((r, e) => { const i = new Image(); i.onload = () => { IM[k] = i; r(); }; i.onerror = () => e(new Error('imagen ' + k)); i.src = u; });
+
+function monta(N) {
+  const C = CARTAS[N], T = C.tema, caras = { detras: { capas: [], textos: [] }, delante: { capas: [], textos: [] } };
+  let F;
+  const capa = (name, fn, op = 1) => { const k = mk(), g = k.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; fn(g); F.capas.push({ name, k, op }); };
+  const texto = (name, s, x, y, size, bold, color, o = {}) => F.textos.push({ name, s, x, y, size: Math.round(size * 100) / 100, bold, color, ...o });
+  const rr = (g, x1, y1, x2, y2, r) => { g.beginPath(); g.roundRect(x1, y1, x2 - x1, y2 - y1, r); };
+  const caja = (name, x1, y1, x2, y2, fill, stroke, sw = 0, r = 0, op = 1) => capa(name, g => {
+    if (stroke) { rr(g, x1, y1, x2, y2, r); g.fillStyle = stroke; g.fill(); rr(g, x1 + sw, y1 + sw, x2 - sw, y2 - sw, Math.max(0, r - sw)); if (fill) { g.fillStyle = fill; g.fill(); } else { g.globalCompositeOperation = 'destination-out'; g.fill(); } }
+    else { rr(g, x1, y1, x2, y2, r); g.fillStyle = fill; g.fill(); }
+  }, op);
+  const sombra = (x1, y1, x2, y2, r, b, op, dy) => capa('Sombra', g => { g.filter = `blur(${b}px)`; rr(g, x1, y1 + dy, x2, y2 + dy, r); g.fillStyle = '#1c1410'; g.fill(); }, op);
+  const rombo = (name, cx, cy, r, fill, inner) => capa(name, g => { for (const [q, c] of [[r, fill], [r * 0.45, inner]]) { g.beginPath(); g.moveTo(cx, cy - q); g.lineTo(cx + q, cy); g.lineTo(cx, cy + q); g.lineTo(cx - q, cy); g.closePath(); g.fillStyle = c; g.fill(); } });
+  const icono = (n, x, y, s) => { if (!IM[n]) throw new Error('no hay icono ' + n); capa('icono ' + n, g => { const c = recorte(n), k = s / Math.max(c.w, c.h), w = c.w * k, h = c.h * k; g.drawImage(IM[n], c.x, c.y, c.w, c.h, x + (s - w) / 2, y + (s - h) / 2, w, h); }); };
+  // Silueta neutra mientras no haya arte: cabeza, cuello y hombros
+  const silueta = (g, cx, cy, k, color, op) => { g.save(); g.globalAlpha = op; g.fillStyle = `color-mix(in srgb, ${color} 62%, white)`; g.translate(cx, cy); g.scale(k, k); g.beginPath(); g.ellipse(0, -150, 128, 160, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-58, -30); g.lineTo(-62, 70); g.bezierCurveTo(-120, 118, -300, 120, -345, 260); g.lineTo(-380, 640); g.lineTo(380, 640); g.lineTo(345, 260); g.bezierCurveTo(300, 120, 120, 118, 62, 70); g.lineTo(58, -30); g.closePath(); g.fill(); g.restore(); };
+
+  const fondo = () => capa('Fondo carta', g => { const v = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)), a = v(T.bg), b = v(T.bg2); for (let y = 0; y < H; y++) { g.fillStyle = `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * y / (H - 1))).join()})`; g.fillRect(0, y, W, 1); } });   // por filas: el degradado del lienzo lleva tramado y el PSD pesaría 10 veces más
+  const marco = () => capa('Marco personaje', g => g.drawImage(IM['marco_' + N], 0, 0));
+  const pie = () => { caja('Pie fondo', 436, 1728, 924, 1772, '#ffffff', T.main, 3, 22); texto('Pie', 'MODERN COLISEUM', W / 2 + 7, H - F1 + 7, 24, true, T.title, { center: true, tracking: 600 }); };
+
+  // ---------- DETRÁS ----------
+  F = caras.detras;
+  fondo(); marco();
+  sombra(M, M, M + FS, M + FS, 26, 10, 0.3, 6);
+  caja('Cara marco', M, M, M + FS, M + FS, T.line === T.main ? T.main : '#e0b53a', null, 0, 26);
+  caja('Cara fondo', M + FB, M + FB, M + FS - FB, M + FS - FB, T.faceBg, null, 0, 18);
+  capa('Cara pendiente', g => { rr(g, M + FB, M + FB, M + FS - FB, M + FS - FB, 18); g.clip(); silueta(g, M + FS / 2, M + 148, 0.32, T.title, 1); });
+  const nx = M + FS + 40, nmax = HX - nx - 34; let ns = 108; const nw = der(N, ns, true); if (nw > nmax) ns *= nmax / nw;
+  texto('Nombre', N, nx, M + FS / 2 + 0.352 * ns, ns, true, T.name);
+  icono('Heart', HX, HY, HS);
+  texto('HP', String(C.hp), HX + HS / 2 + 4, HY + HS * 0.66, 98, true, '#ffffff', { center: true, borde: '#2a0000' });
+  caja('Línea cabecera', M, M + FS + 32, W - M, M + FS + 36, T.line);
+  rombo('Línea adorno', W / 2, M + FS + 34, 14, T.line, T.bg);
+  sombra(PX1, PY1, PX2, PY2, 28, 14, 0.28, 6);
+  caja('Panel', PX1, PY1, PX2, PY2, '#ffffff', T.main, 3, 28);
+
+  // Reparto de las habilidades: el tamaño sube o baja un poco según lo que haya que contar
+  const bloques = [...C.hab.map(h => ({ t: h[0], x: h[1] })), ...(C.duo ? [{ t: C.duo[0], x: C.duo[1], duo: true }] : [])];
+  const top = PY1 + 48, bottom = PY2 - 46, alto = bottom - top, n = bloques.length;
+  const LH = n > 4 ? 67 : 76, IT = n > 4 ? 61 : 68;              // con 5 habilidades, líneas algo más juntas y letra mayor
+  function lineas(b, k, limites) {                 // mismo número de líneas, pero de largo parecido (sin palabras sueltas)
+    const partes = b.x.split('|'); if (limites) return parte1(b.x, k, limites);
+    return partes.flatMap(p => { let L = parte1(p, k, null, X1 - X0); const m = L.length; for (let w = X1 - X0 - 12; w > 300; w -= 12) { const q = parte1(p, k, null, w); if (q.length > m || q.ancho > w + 1) break; L = q; } return L; });
+  }
+  function parte1(x, k, limites, tope = X1 - X0) {
+    const BS = 48 * k, IS = IT * k, GAP = 14 * k, out = []; let cur = [], cx = 0;
+    const ancho = i => (limites && limites[i]) || tope; let max = 0;
+    const cierra = () => { if (cur.length) out.push(cur); cur = []; cx = 0; };
+    for (const parte of x.split('|')) {
+      const tk = parte.match(/\[\w+\][.,:;)]*|[^\s\[]*\(\d+ (?=\[)|[^\s]+/g);   // el icono lleva pegada su puntuación
+      for (let ti = 0; ti < tk.length; ti++) {
+        const w = tk[ti].trim(), sig = (tk[ti + 1] || '').match(/^\[\w+\](.*)$/), extra = sig && /\d$/.test(w) ? GAP + IS + (sig[1] ? 2 + der(sig[1], BS) : 0) : 0; const m = w.match(/^\[(\w+)\](.*)$/);
+        const intenta = () => {
+          const last = cur[cur.length - 1];
+          if (m) { const x = last ? cx + GAP : 0; return { fin: x + IS + (m[2] ? 2 + der(m[2], BS) : 0), hacer: () => { cur.push({ i: m[1], x }); cx = x + IS; if (m[2]) { cur.push({ s: m[2], x: cx + 2 }); cx += 2 + der(m[2], BS); } } }; }
+          if (last && last.s !== undefined && !last.cierre) { const s = last.s + ' ' + w, f = last.x + der(s, BS); return { fin: f, hacer: () => { last.s = s; cx = f; } }; }
+          const x = last ? cx + GAP : 0; return { fin: x + der(w, BS), hacer: () => { cur.push({ s: w, x }); cx = x + der(w, BS); } };
+        };
+        let p = intenta(); if (p.fin + extra > ancho(out.length) && cur.length) { cierra(); p = intenta(); }
+        p.hacer(); max = Math.max(max, cx);
+      }
+      cierra();
+    }
+    out.ancho = max; return out;
+  }
+  const altura = (b, k) => (b.duo ? 64 : 0) + 58 * k + b.L.length * LH * k;
+  let k = 1.14, gap, lim = {};
+  for (; k > 0.7; k -= 0.01) { bloques.forEach((b, i) => { b.L = lineas(b, k); }); gap = (alto - bloques.reduce((a, b) => a + altura(b, k), 0)) / (n - 1); if (gap >= (n > 4 ? 44 : 78)) break; }
+  // Con el logo abajo a la derecha, las últimas líneas se acortan si lo tocan
+  const base = () => { let y = C.duo || n > 3 ? top : top + Math.min(gap / 4, 40); const g2 = C.duo || n > 3 ? gap : (bottom - (top + 2 * Math.min(gap / 4, 40)) - bloques.reduce((a, b) => a + altura(b, k), 0)) / (n - 1); return { y, g: g2 }; };
+  for (let v = 0; v < 6; v++) {
+    let { y, g } = base(), cambio = false;
+    bloques.forEach((b, i) => {
+      let yy = y + (b.duo ? 64 : 0) + 58 * k;
+      b.L.forEach((l, j) => { const u = l[l.length - 1], f = X0 + (u.i ? u.x + IT * k : u.x + der(u.s, 48 * k)); if (yy + LH * k * 0.95 > LOGO.y && f > LOGO.x) { (lim[i] = lim[i] || {})[j] = LOGO.x - X0 - 4; cambio = true; } yy += LH * k; });
+      y += altura(b, k) + g;
+    });
+    if (!cambio) break;
+    bloques.forEach((b, i) => { b.L = lineas(b, k, lim[i]); });
+    gap = (alto - bloques.reduce((a, b) => a + altura(b, k), 0)) / (n - 1);
+  }
+  let { y, g: gg } = base();
+  bloques.forEach((b, i) => {
+    if (b.duo) { caja('Etiqueta 2v2', X0, y, X0 + 156, y + 48, T.title, null, 0, 10); texto('2 VS 2', '2 VS 2', X0 + 78, y + 34, 28, true, '#ffffff', { center: true, tracking: 120 }); y += 64; }
+    texto('Habilidad ' + b.t, b.t, X0, y + 58 * k * 0.82, 58 * k, true, T.title); y += 58 * k;
+    for (const l of b.L) { const bl = y + LH * k * 0.72; for (const e of l) e.i ? icono(e.i, X0 + e.x, bl - IT * k * 0.78, IT * k) : texto('texto', e.s, X0 + e.x, bl, 48 * k, false, TEXTO); y += LH * k; }
+    if (i < n - 1) {
+      const sy = Math.round(y + gg / 2);
+      if (bloques[i + 1].duo) { caja('Separador dúo', X0, sy - 2, X1, sy + 2, T.main); rombo('Separador adorno', (X0 + X1) / 2, sy, 12, T.main, '#ffffff'); }
+      else caja('Separador', X0, sy - 1, X1, sy + 1, T.sep);
+      y += gg;
+    }
+  });
+  caras.info = { k: Math.round(k * 100) / 100, sep: Math.round(gg), fin: Math.round(y), lineas: bloques.map(b => b.L.length).join('/') };
+  pie();
+  F.capas.push({ name: 'HP', clon: true }, { name: 'Ramuremu_Logo', clon: true });   // copiadas de LowTea por montar_cartas.py
+
+  // ---------- DELANTE ----------
+  F = caras.delante;
+  fondo();
+  capa('Rayos', g => { g.beginPath(); g.rect(F2, F2, W - 2 * F2, H - 2 * F2); g.clip(); g.fillStyle = T.ray; for (let i = 0; i < 32; i++) { const a = i / 32 * 2 * Math.PI, b = (i + 0.5) / 32 * 2 * Math.PI; g.beginPath(); g.moveTo(W / 2, 600); g.lineTo(W / 2 + 2400 * Math.cos(a), 600 + 2400 * Math.sin(a)); g.lineTo(W / 2 + 2400 * Math.cos(b), 600 + 2400 * Math.sin(b)); g.fill(); } }, 0.55);
+  capa('Halo', g => { g.filter = 'blur(110px)'; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(W / 2, 600, 400, 440, 0, 0, 7); g.fill(); }, T.halo || 0.6);
+  marco();
+  capa('Arte pendiente', g => { g.beginPath(); g.rect(135, 135, W - 270, 1262); g.clip(); silueta(g, W / 2, 790, 1.12, T.title, 1); });
+  const PL1 = 168, PL2 = W - 168, PT = 1384, PB = H - F1 - 46;
+  sombra(PL1, PT, PL2, PB, 26, 16, 0.3, 8);
+  caja('Placa', PL1, PT, PL2, PB, '#ffffff', T.main, 3, 26, 0.94);
+  const bw = der(N, 104, true) / 2 + 70;
+  sombra(W / 2 - bw, PT - 66, W / 2 + bw, PT + 66, 18, 10, 0.25, 5);
+  caja('Nombre fondo', W / 2 - bw, PT - 66, W / 2 + bw, PT + 66, '#ffffff', T.main, 5, 18);
+  for (const s of [-1, 1]) rombo('Nombre adorno', W / 2 + s * (bw + 30), PT, 16, T.main, '#ffffff');
+  texto('Nombre', N, W / 2, PT + 38, 104, true, T.title, { center: true });
+  texto('Cita', FRASE, W / 2, 1594, 46, false, T.main === '#b7c1ce' ? '#8794a6' : T.main, { center: true });
+  pie();
+  return caras;
+}
+const RC = {};
+function recorte(n) {                                // parte no transparente del icono
+  if (RC[n]) return RC[n];
+  const i = IM[n], c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+  const p = g.getImageData(0, 0, c.width, c.height).data; let a = 1e9, b = 1e9, d = 0, e = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (p[(y * c.width + x) * 4 + 3] > 8) { a = Math.min(a, x); b = Math.min(b, y); d = Math.max(d, x + 1); e = Math.max(e, y + 1); }
+  return RC[n] = { x: a, y: b, w: d - a, h: e - b };
+}
+function pinta(F) {                                  // vista previa: capas + textos
+  const c = mk(), g = c.getContext('2d', { willReadFrequently: true });
+  for (const l of F.capas) { if (l.clon && l.name === 'HP') continue; g.globalAlpha = l.op || 1; g.drawImage(l.clon ? IM.logo : l.k, 0, 0); }
+  g.globalAlpha = 1;
+  for (const t of F.textos) { g.font = fuente(t.size, t.bold); g.textAlign = t.center ? 'center' : 'left'; g.letterSpacing = (t.tracking || 0) / 1000 * t.size + 'px'; if (t.borde) { g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = t.borde; g.strokeText(t.s, t.x, t.y); } g.fillStyle = t.color; g.fillText(t.s, t.x, t.y); }
+  return c;
+}
+// ===== Salida =====
+function packRow(d, a, n, out) { const st = out.length; let i = 0; while (i < n) { let r = 1; while (i + r < n && r < 128 && d[a + i + r] === d[a + i]) r++; if (r > 2) { out.push(257 - r, d[a + i]); i += r; continue; } let k = i; while (k < n && k - i < 128 && !(k + 2 < n && d[a + k] === d[a + k + 1] && d[a + k] === d[a + k + 2])) k++; out.push(k - i - 1); for (let j = i; j < k; j++) out.push(d[a + j]); i = k; } return out.length - st; }
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+function empaqueta(l) {
+  const p = l.k.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1; }
+  const w = x1 - x0, h = y1 - y0;
+  return { name: l.name, op: Math.round((l.op || 1) * 255), box: [x0, y0, x1, y1], ch: [3, 0, 1, 2].map(c => { const o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[y * w + x] = p[((y + y0) * W + x + x0) * 4 + c]; const n = [], q = []; for (let y = 0; y < h; y++) n.push(packRow(o, y * w, w, q)); return { n, d: b64(Uint8Array.from(q)) }; }) };
+}
+(async () => {
+  const fin = o => { const e = document.createElement('pre'); e.textContent = '@@' + JSON.stringify(o) + '@@'; document.body.appendChild(e); };
+  try {
+    await Promise.all(Object.entries(DATOS).map(([k, u]) => carga(k, u)));
+    if (MODO === 'temas') return fin(Object.fromEntries(Object.entries(CARTAS).map(([k, c]) => [k, c.tema.gem])));
+    const c = monta(PERSONAJE);
+    if (MODO === 'ver') { document.body.style.width = 2 * W + 'px'; document.body.append(pinta(c.delante), pinta(c.detras)); document.title = JSON.stringify(c.info); return; }
+    fin({ info: c.info, ...Object.fromEntries(['delante', 'detras'].map(f => [f, { capas: c[f].capas.map(l => l.clon ? { name: l.name, clon: true } : empaqueta(l)), textos: c[f].textos }])) });
+  } catch (e) { document.body.textContent = String(e.stack); fin({ error: String(e.stack || e) }); }
+})();
+</script></body></html>

@@ -84,7 +84,7 @@ const rows = [
   ['Equipamiento — chalecos', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.vest1} / ${E.vest2} / ${E.vest3}`, E.vest1 + E.vest2 + E.vest3],
   ['Equipamiento — mochilas', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.backpack1} / ${E.backpack2} / ${E.backpack3}`, E.backpack1 + E.backpack2 + E.backpack3],
   ['Equipamiento — armas', wKeys.map(k => W[k].name).join(' / '), wKeys.map(k => E[k]).join(' / '), wKeys.reduce((a, k) => a + E[k], 0)],
-  ['Personaje', Object.values(C.CHARACTERS).map(c => c.name).join(', ') + ' (ver el PDF «Personajes»)', '1 de cada', nChars],
+  ['Personaje', Object.values(C.CHARACTERS).map(c => c.name).join(', '), '1 de cada', nChars],
   ['Orden', '1, 2, 3, 4', '1 de cada', 4],
 ];
 $('cards').innerHTML = tr(['<b>Tipo</b>', '<b>Carta</b>', num('<b>Copias</b>'), num('<b>Total</b>')], 'sub') +
@@ -108,7 +108,7 @@ $('weapons').innerHTML = '<tr><th>Arma</th><th class="num">Copias</th><th>Munici
     const w = W[k], sp = [];
     let rng = area(w.range);
     if (w.minRange) sp.push(`No dispara si el rival está dentro de su ${area(w.minRange - 1)}`);
-    if (w.pierce) sp.push(`La línea de tiro atraviesa ${w.pierce} pared`);
+    if (w.pierce) sp.push(`La línea de tiro atraviesa ${w.pierce} pared o ${w.pierce} drop`);
     if (w.ignoreVest) sp.push('Ignora el chaleco');
     let hit = w.hitOn ? (w.hitOn.length === 1 ? String(w.hitOn[0]) : `${Math.min(...w.hitOn)}–${Math.max(...w.hitOn)}`) : 'Automático';
     if (w.autoHitWithin) hit += `; automático en ${area(w.autoHitWithin)}`;

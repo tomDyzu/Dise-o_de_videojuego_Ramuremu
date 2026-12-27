@@ -22,7 +22,7 @@ window.MC_CONFIG = {
   // hitOn: resultados del dado que aciertan (null = acierto automático)
   // autoHitWithin: acierto automático si el objetivo está a esa distancia o menos
   // minRange: distancia mínima para poder disparar
-  // pierce: paredes que puede atravesar la línea de tiro
+  // pierce: obstáculos (pared o drop) que puede atravesar la línea de tiro
   // move: modificador de pasos mientras está equipada
   WEAPONS: {
     ak47:     { name: 'AK-47', name_zh: 'AK-47', range: 3, shots: 3, hitOn: [3, 4, 5, 6], dmg: 3, ammo: 'light', move: 0 },
