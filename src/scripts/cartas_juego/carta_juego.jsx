@@ -38,7 +38,7 @@ var CARDS = {
   Granada:  { deck: 'obj', type: 'Granade', title: ['Granada', ''], accent: '4f6b2a', art: 'Cartas_arte/Granada.png', artMax: [540, 560],
               stats: ['3', { i: 'Attack' }, '   ', { i: 'Attack_range' }, '7×7'],
               text: ['Necesita línea de tiro.', ['Explota en 3×3:', { i: 'Attack' }, 'a todos.'], ['Las', { i: 'Wall' }, 'paran la explosión.']] },
-  // ---- Equipamiento (armas: dibujar_armas.py; chalecos y mochilas: arte de las cartas antiguas) ----
+  // ---- Equipamiento (armas: dibujar_armas.py; chalecos y mochilas: dibujar_equipo.py) ----
   Persecutor:      { deck: 'eq', type: 'Weapons', title: ['Persecutor', ''], accent: '8a5a2b', art: 'Cartas_arte/Persecutor.png', artMax: [820, 440],
                stats: ['3', { i: 'Attack' }, '  ', { i: 'Attack_range' }, '7×7'],
                text: ['Hasta 3 disparos.', ['Acierta con', { i: 'Dice' }, '3, 4, 5 o 6.'], ['Munición ligera', { i: 'Bullet' }]] },

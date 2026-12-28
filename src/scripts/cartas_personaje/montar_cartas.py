@@ -8,7 +8,7 @@ Las capas que ya hay en el PSD se copian byte a byte. Un personaje que ya tenga 
 import base64, json, os, re, struct, subprocess, sys, tempfile, zlib
 from concurrent.futures import ThreadPoolExecutor
 AQUI = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.abspath(os.path.join(AQUI, '..', '..'))
-ORDEN = ['Heartbeat', 'Nocturne', 'Baraquiel', 'Rino', 'Captain', 'ShowMaker', 'Calamity', 'Powder']
+ORDEN = ['Kardia', 'Nocturne', 'Baraquiel', 'Rino', 'Captain', 'ShowMaker', 'Calamity', 'Powder']
 W, H = 1360, 1860
 
 def leer(path):
@@ -109,7 +109,7 @@ def main():
     hay = {r['name'] for r in D['L']}; nid = max(r['id'] for r in D['L'])+1; nuevas = []; T = {}
     faltan = [n for n in ORDEN if not {'Carta_%s_delante' % n, 'Carta_%s_detras' % n} & hay]
     with ThreadPoolExecutor(4) as ex: RES = dict(zip(faltan, ex.map(lambda n: edge('psd', n, datos(n, logo)), faltan)))
-    for n in reversed(ORDEN):                       # de abajo arriba: Heartbeat queda justo debajo de LowTea
+    for n in reversed(ORDEN):                       # de abajo arriba: Kardia queda justo debajo de LowTea
         if n not in RES: print('ya existe, no se toca:', n); continue
         R = RES[n]; print(n, R['info'])
         for cara in ('detras', 'delante'):

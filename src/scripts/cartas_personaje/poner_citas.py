@@ -14,7 +14,7 @@ CITAS = {
     'LowTea': '*Mousse, macaron, choux…* Mmm~|tú te quedarías perfecto como|*red velvet* para mi siguiente *dessert*',
     'Baraquiel': '*Domine, exaudi orationem meam;*|libera del dolor a los que sufren y deja|que abracen la felicidad eterna',
     'Rino': 'Resistiré hasta el final.|Y si caigo hoy, enterradme en lo más|profundo de vuestros corazones',
-    'Heartbeat': 'Las cenizas de lo aniquilado aún buscan el|secreto que despierta los latidos… y parece|esconderse en el torrente de tu pulso',
+    'Kardia': 'Las cenizas de lo aniquilado aún buscan el|secreto que despierta los latidos… y parece|esconderse en el torrente de tu pulso',
     'Nocturne': '¿Sueñas con ver el amanecer|tras la noche? Antes de soñar|deberías haberme pedido permiso',
     'Captain': 'He enterrado a todos los que|me llamaban héroe. Espero que|algún día aparezca el mío',
     'ShowMaker': 'La magia es mentira; la sangre, no.|Por eso en cada una de mis rosas|hay un poco de las dos',
