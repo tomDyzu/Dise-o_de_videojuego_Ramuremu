@@ -63,16 +63,16 @@ Arriba a la derecha de las dos páginas hay un selector **Idioma / 语言**. La 
 ## Interpretaciones de reglas (revisar)
 
 Acordadas contigo:
-- Munición: solo ligera (AK‑47, MK46) y pesada (Mossberg, AWM). 1 carta = 1 bala.
+- Munición: solo ligera (Persecutor, Cavalier) y pesada (Lifer, Adjudicator). 1 carta = 1 bala.
 - Mazos, chalecos (−2/−4/−6) y mochilas (+2/+3/+5) según el PDF de componentes.
 - Ventanas: bloquean movimiento, no disparos. Máximo 2 drops en el tablero.
-- AWM: alcance infinito, pero no puede disparar si el rival está dentro de su 5×5. Atraviesa 1 pared o 1 drop.
+- Adjudicator: alcance infinito, pero no puede disparar si el rival está dentro de su 5×5. Atraviesa 1 pared o 1 drop.
 - Granada: necesita línea de tiro hasta la casilla destino; las paredes cortan la explosión. El chaleco la reduce y se gasta, como con un disparo.
 - Al cambiar de equipo, el anterior va al descarte. Drop: se recoge desde una casilla adyacente (no diagonal).
-- Personajes según el PDF de personajes versión (2) (2026-12-17): Eagle → MauveSmog → **Calamity** (哑酗, 16 HP); Nocturne 20 HP; LowTea 16 HP, esquiva solo con 6 y Gentileza +3; ShowMaker 20 HP y Dominio cuesta 2 cartas; Baraquiel ya no recibe daño extra (Pacifista solo −2 al causado) y puede revivir con venda (4 HP) o botiquín (6 HP); Powder recibe +1 y roba 1 objeto extra; Rino: con 6 el daño ×2, si no −1; Heartbeat 16 HP, no puede curarse ni revivir y se cura con Condenación; Captain 16 HP y solo revive el Gladiador matando. ShowMaker tiene Capa mágica (roba el arma con 4–6). Calamity: Recarga = 2 equipamientos → 1 objeto. Powder 20 HP y no puede equipar chalecos. Daga normal: 4 de daño (Nocturne sigue con 8). Ya nadie cambia su carta de orden al entrar.
+- Personajes según el PDF de personajes versión (2) (2026-12-17): Eagle → MauveSmog → **Calamity** (哑酗, 16 HP); Nocturne 20 HP; LowTea 16 HP, esquiva solo con 6 y Gentileza +3; ShowMaker 20 HP y Dominio cuesta 2 cartas; Baraquiel ya no recibe daño extra (Pacifista solo −2 al causado) y puede revivir con venda (4 HP) o botiquín (6 HP); Powder recibe +1 y roba 1 objeto extra; Rino: con 6 el daño ×2, si no −1; Kardia 16 HP, no puede curarse ni revivir y se cura con Condenación; Captain 16 HP y solo revive el Gladiador matando. ShowMaker tiene Capa mágica (roba el arma con 4–6). Calamity: Recarga = 2 equipamientos → 1 objeto. Powder 20 HP y no puede equipar chalecos. Daga normal: 4 de daño (Nocturne sigue con 8). Ya nadie cambia su carta de orden al entrar.
 - Botiquín: cura 4 (venda 2).
-- Heartbeat: 3 dados por disparo, acierta con suma múltiplo de 6; un acierto vale para el resto del turno; Pacto de almas: cada 3 HP pagados suman +1 a la suma (siempre le queda al menos 1 HP). Condenación: se cura tanto como el daño final que hace a otros (no por dañarse con su propia granada).
-- Orden del daño: impactos → atacante (Heartbeat ×2, Baraquiel −2) → chaleco → defensor (Powder +1, Rino: 6 = ×2, si no −1) → esquiva de LowTea.
+- Kardia: 3 dados por disparo, acierta con suma múltiplo de 6; un acierto vale para el resto del turno; Pacto de almas: cada 3 HP pagados suman +1 a la suma (siempre le queda al menos 1 HP). Condenación: se cura tanto como el daño final que hace a otros (no por dañarse con su propia granada).
+- Orden del daño: impactos → atacante (Kardia ×2, Baraquiel −2) → chaleco → defensor (Powder +1, Rino: 6 = ×2, si no −1) → esquiva de LowTea.
 
 Decididas por mí (dímelo si alguna está mal):
 - La línea de tiro que solo roza la esquina de una pared no se bloquea. Los personajes no bloquean la línea de tiro.
@@ -87,7 +87,7 @@ Decididas por mí (dímelo si alguna está mal):
 - El robo de la ronda se hace al empezar el turno de cada jugador (mismo efecto que hacerlo todos antes).
 - Powder (Coleccionista) y Calamity (Arsenal) roban sus cartas extra automáticamente. Recarga de Calamity: exactamente 2 equipamientos → 1 objeto, 1 vez por turno.
 - Powder: sin límite de granadas por turno, porque lanzarlas no acaba su turno (disparar sí).
-- Revivir con botiquín deja a 2 HP (Baraquiel: 6 HP, o 4 HP con venda) y no activa la Bendición de Baraquiel. Captain y Heartbeat no pueden revivir con cartas.
+- Revivir con botiquín deja a 2 HP (Baraquiel: 6 HP, o 4 HP con venda) y no activa la Bendición de Baraquiel. Captain y Kardia no pueden revivir con cartas.
 - Gladiador: si Captain llega a 0 HP en su propio turno, aguanta hasta el final de su siguiente turno.
 - El drop cae en la casilla libre más cercana (distancia en pasos) al personaje con menos HP; empate al azar. Cae al empezar las rondas 5, 10, 15… (antes de que juegue nadie).
 - Quien elige personaje en segundo lugar decide si juega primero o segundo.
@@ -104,7 +104,7 @@ Decididas por mí para el 2 vs 2 (dímelo si alguna está mal):
 - En el draft, el equipo elige en conjunto: el programa pregunta cada elección por turnos a A1 y A2 (o B1 y B2). Después, A1 / B1 decide qué 2 personajes lleva; los otros 2 son de su compañero.
 - El equipo que elige en segundo lugar decide si su equipo juega primero.
 - Cuando un jugador se queda sin personajes (pero su compañero sigue vivo), se salta sus turnos y su mano vuelve a los mazos.
-- Orar: la curación al aliado también lleva el +2 y la Bendición (−1 HP a todos los rivales). Rino sí puede recibir curación (Corazón de acero solo le prohíbe usar cartas de curación); no se puede curar a Heartbeat (Pacto de almas) ni a Captain con Gladiador activo.
-- Gentileza: el aliado se cura +3 aunque esté lejos (solo si está en el tablero y puede curarse: no Heartbeat ni Captain en Gladiador; Rino sí).
+- Orar: la curación al aliado también lleva el +2 y la Bendición (−1 HP a todos los rivales). Rino sí puede recibir curación (Corazón de acero solo le prohíbe usar cartas de curación); no se puede curar a Kardia (Pacto de almas) ni a Captain con Gladiador activo.
+- Gentileza: el aliado se cura +3 aunque esté lejos (solo si está en el tablero y puede curarse: no Kardia ni Captain en Gladiador; Rino sí).
 - ¡¡¡Sorpresa!!!: solo con el compañero en el tablero, a cualquier distancia.
 - Las estadísticas de daño y bajas solo cuentan lo hecho a rivales; matar a un aliado (granada) sí da a Powder sus 5 objetos (Coleccionista), pero no activa Héroe de Captain.

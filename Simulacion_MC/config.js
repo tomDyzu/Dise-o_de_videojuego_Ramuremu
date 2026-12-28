@@ -24,11 +24,12 @@ window.MC_CONFIG = {
   // minRange: distancia mínima para poder disparar
   // pierce: obstáculos (pared o drop) que puede atravesar la línea de tiro
   // move: modificador de pasos mientras está equipada
+  // Las claves (ak47, mk46, mossberg, awm; heartbeat en los personajes) son internas: el nombre visible es `name`
   WEAPONS: {
-    ak47:     { name: 'AK-47', name_zh: 'AK-47', range: 3, shots: 3, hitOn: [3, 4, 5, 6], dmg: 3, ammo: 'light', move: 0 },
-    mk46:     { name: 'MK46', name_zh: 'MK46', range: 2, shots: 6, hitOn: [4, 5, 6],    dmg: 3, ammo: 'light', move: -2 },
-    mossberg: { name: 'Mossberg 500', name_zh: '莫斯伯格 500', range: 2, shots: 2, hitOn: [5, 6], autoHitWithin: 1, dmg: 6, ammo: 'heavy', move: 0 },
-    awm:      { name: 'AWM', name_zh: 'AWM', range: 99, minRange: 3, shots: 1, hitOn: null, dmg: 8, ammo: 'heavy', move: -2, pierce: 1 },
+    ak47:     { name: 'Persecutor', name_zh: '追猎者', range: 3, shots: 3, hitOn: [3, 4, 5, 6], dmg: 3, ammo: 'light', move: 0 },
+    mk46:     { name: 'Cavalier', name_zh: '骑士', range: 2, shots: 6, hitOn: [4, 5, 6],    dmg: 3, ammo: 'light', move: -2 },
+    mossberg: { name: 'Lifer', name_zh: '无期者', range: 2, shots: 2, hitOn: [5, 6], autoHitWithin: 1, dmg: 6, ammo: 'heavy', move: 0 },
+    awm:      { name: 'Adjudicator', name_zh: '裁决者', range: 99, minRange: 3, shots: 1, hitOn: null, dmg: 8, ammo: 'heavy', move: -2, pierce: 1 },
     daga:     { name: 'Daga', name_zh: '匕首', range: 1, shots: 1, hitOn: null, dmg: 4, ammo: null, move: 2, ignoreVest: true },
   },
 
@@ -82,7 +83,7 @@ window.MC_CONFIG = {
                 '远见：决定空投的落点。'],
     },
     heartbeat: {
-      name: 'Heartbeat', name_zh: '心跳', hp: 16, dmgMult: 2, pactoRate: 3,
+      name: 'Kardia', name_zh: '卡迪亚', hp: 16, dmgMult: 2, pactoRate: 3,
       desc: ['666: para acertar tira 3 dados; acierta si la suma es múltiplo de 6. Un acierto vale para el resto del turno.',
              'Pacto de almas: cada 3 HP pagados suma +1 a la tirada (mín. 1 HP). No puede recibir curación ni revivir.',
              'Condenación: daño causado ×2. Se cura tanto como el daño final que causa.'],

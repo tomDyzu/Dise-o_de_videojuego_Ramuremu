@@ -19,7 +19,7 @@
     <tr><td>Mapas 13 × 13</td><td class="num">3</td><td>Cada uno con un estilo de juego distinto (ver página 3).</td></tr>
     <tr><td>Fichas de personaje</td><td class="num">4</td><td>Una por jugador.</td></tr>
     <tr><td>Marcadores de drop</td><td class="num" id="nDrops"></td><td>Como máximo hay <span id="nDrops2"></span> drops a la vez en el tablero.</td></tr>
-    <tr><td>Dados de 6 caras</td><td class="num">10</td><td>Cada jugador mínimo 2. Para iniciativa, disparos y movimiento (Heartbeat necesita 3).</td></tr>
+    <tr><td>Dados de 6 caras</td><td class="num">10</td><td>Cada jugador mínimo 2. Para iniciativa, disparos y movimiento (Kardia necesita 3).</td></tr>
     <tr><td>Contadores de vida (HP)</td><td class="num">4</td><td>Uno por jugador.</td></tr>
     <tr><td>Contador de rondas</td><td class="num">1</td><td>Cae un drop cada <span id="dropEvery"></span> rondas.</td></tr>
   </table>
@@ -79,7 +79,7 @@ const nChars = Object.keys(C.CHARACTERS).length;
 const wKeys = Object.keys(W);
 const rows = [
   ['Objeto — curación', 'Venda / Botiquín', `${O.venda} / ${O.botiquin}`, O.venda + O.botiquin],
-  ['Objeto — munición', 'Ligera (AK-47, MK46) / Pesada (Mossberg 500, AWM)', `${O.ammo_light} / ${O.ammo_heavy}`, O.ammo_light + O.ammo_heavy],
+  ['Objeto — munición', 'Ligera (Persecutor, Cavalier) / Pesada (Lifer, Adjudicator)', `${O.ammo_light} / ${O.ammo_heavy}`, O.ammo_light + O.ammo_heavy],
   ['Objeto — granada', 'Granada', O.granada, O.granada],
   ['Equipamiento — chalecos', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.vest1} / ${E.vest2} / ${E.vest3}`, E.vest1 + E.vest2 + E.vest3],
   ['Equipamiento — mochilas', 'Nivel 1 / Nivel 2 / Nivel 3', `${E.backpack1} / ${E.backpack2} / ${E.backpack3}`, E.backpack1 + E.backpack2 + E.backpack3],
@@ -97,8 +97,8 @@ $('cards').innerHTML = tr(['<b>Tipo</b>', '<b>Carta</b>', num('<b>Copias</b>'), 
 $('objs').innerHTML = '<tr><th>Carta</th><th class="num">Copias</th><th>Efecto</th></tr>' + [
   ['Venda', O.venda, `Cura +${C.HEAL.venda} HP. Solo en tu turno.`],
   ['Botiquín', O.botiquin, `Cura +${C.HEAL.botiquin} HP. Al llegar a 0 HP, puedes usarlo en ese momento para revivir con ${C.REVIVE_HP} HP.`],
-  ['Munición ligera', O.ammo_light, '1 disparo de AK-47 o MK46.'],
-  ['Munición pesada', O.ammo_heavy, '1 disparo de Mossberg 500 o AWM.'],
+  ['Munición ligera', O.ammo_light, '1 disparo de Persecutor o Cavalier.'],
+  ['Munición pesada', O.ammo_heavy, '1 disparo de Lifer o Adjudicator.'],
   ['Granada', O.granada, 'Ver página 2.'],
 ].map(r => tr([r[0], num(r[1]), r[2]])).join('');
 
