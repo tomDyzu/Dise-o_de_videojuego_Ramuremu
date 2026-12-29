@@ -75,7 +75,7 @@ def edge(modo, nombre, datos, captura=None):
 
 def datos(nombre, logo):
     E = os.path.join(SRC, 'Elements'); D = {f[:-4]: uri(open(os.path.join(E, f), 'rb').read()) for f in os.listdir(E) if f.lower().endswith('.png')}
-    m = os.path.join(SRC, 'Cartas_arte', 'Marco_personaje_%s.png' % nombre)
+    m = os.path.join(SRC, 'Personajes', 'Marco_personaje_%s.png' % nombre)
     if not os.path.exists(m):
         global GEMAS
         if not GEMAS: GEMAS = edge('temas', '', {})

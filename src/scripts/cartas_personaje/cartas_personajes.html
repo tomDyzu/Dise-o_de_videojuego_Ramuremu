@@ -8,46 +8,46 @@
 // ===== Habilidades: [Icono] pone un PNG de src/Elements; el salto de línea es automático ('|' lo fuerza) =====
 const CARTAS = {
   Kardia: { hp: 16,
-    tema: { bg: '#cf2b3c', bg2: '#6a0a17', ray: '#e65767', main: '#b3142b', title: '#8c0f22', sep: '#f0c4ca', faceBg: '#f8dfe2', name: '#ffffff', line: '#f0cf63', gem: ['#ff8f98', '#c4122a', '#4f0612'] },
+    tema: { bg: '#ffffff', bg2: '#c9293c', ray: '#a5162a', main: '#b3142b', title: '#8c0f22', sep: '#f0c4ca', faceBg: '#f8dfe2', name: '#8c0f22', line: '#f0cf63', gem: ['#ff8f98', '#c4122a', '#4f0612'] },
     hab: [['666', 'Para acertar tira 3 [Dice]: la suma debe ser múltiplo de 6. Un acierto vale para todo el resto del turno.'],
           ['Pacto de almas', 'Cada 3 [Heart] que pagas dan +1 a la tirada (te queda mínimo 1 [Heart]). No puedes recibir curación ni revivir.'],
           ['Condenación', 'Causas [Attack] ×2 y te curas|tantos [Heart] como el [Attack] final.']] },
   Nocturne: { hp: 20,
-    tema: { bg: '#d9dbdf', bg2: '#83878f', ray: '#c3c6cc', main: '#6d727b', title: '#383c44', sep: '#d5d8dc', faceBg: '#e6e8eb', name: '#2c2f36', line: '#6d727b', gem: ['#eef0f3', '#7d828b', '#2c2f36'] },
+    tema: { bg: '#ffffff', bg2: '#b292da', ray: '#9670c8', main: '#9a73cb', title: '#5d3592', sep: '#e4d6f4', faceBg: '#f2eafb', name: '#5d3592', line: '#9a73cb', gem: ['#efdcff', '#9d6fd6', '#452070'] },
     hab: [['Sangre fría', 'Solo puedes usar la daga: hace 8 [Attack].|Al entrar, busca una daga.'],
           ['Disfraz', 'Al recibir [Attack] vuelves a uno de tus inicios.'],
           ['Camuflaje', 'No puedes equipar [Backbag].|Solo robas 1 [Cards] por turno.']] },
   Baraquiel: { hp: 20,
-    tema: { bg: '#ffffff', bg2: '#edf1f6', ray: '#e9eef4', main: '#b7c1ce', title: '#56637a', sep: '#e3e8ee', faceBg: '#f3f6f9', name: '#56637a', line: '#b7c1ce', gem: ['#ffffff', '#dfe9f5', '#93a6bd'] },
+    tema: { bg: '#ffffff', bg2: '#a9dfb0', ray: '#84cc90', main: '#74bf84', title: '#2f7044', sep: '#d3ecd7', faceBg: '#e6f5e8', name: '#2f7044', line: '#74bf84', gem: ['#efffef', '#7fd68e', '#2f7d45'] },
     hab: [['Bendición', 'Tus curaciones curan +2 [Heart] y todos los rivales pierden 1 [Heart] directo.|Al entrar, busca un botiquín.'],
           ['Pacifista', 'Causas −2 [Attack].'],
           ['Pureza', 'Puedes revivir con una venda (4 [Heart]) o con un botiquín (6 [Heart]).']],
     duo: ['Orar', 'Puedes usar tus curaciones en tu aliado, a cualquier distancia.'] },
   Rino: { hp: 35,
-    tema: { bg: '#6b452d', bg2: '#2c180d', ray: '#83593d', main: '#5d3a23', title: '#4d2d18', sep: '#dccbbd', faceBg: '#efe4da', name: '#fff4e4', line: '#e6c26a', gem: ['#d59a6a', '#6b3f20', '#2a1408'] },
+    tema: { bg: '#ffffff', bg2: '#5b3822', ray: '#3f2412', main: '#5d3a23', title: '#4d2d18', sep: '#dccbbd', faceBg: '#efe4da', name: '#4d2d18', line: '#e6c26a', gem: ['#d59a6a', '#6b3f20', '#2a1408'] },
     hab: [['Vanguardia', 'No tiras [Dice]: mueves hasta 5 [Traces] cada ronda. No puedes equipar la daga.'],
           ['Atlas', 'Tus [Vest] no se gastan. Al recibir [Attack] tira un [Dice]: con 6 recibes ×2; si no, −1.'],
           ['Corazón de acero', 'No puedes usar cartas de curación,|pero sí revivir y que te curen.']] },
   Captain: { hp: 16,
-    tema: { bg: '#2c6a47', bg2: '#0c2c1b', ray: '#3d8259', main: '#1f5637', title: '#17452b', sep: '#c5d9cd', faceBg: '#e0ece5', name: '#f3fff7', line: '#e6c96a', gem: ['#7fd6a2', '#1c7a48', '#07301a'] },
+    tema: { bg: '#ffffff', bg2: '#8b8f98', ray: '#6b6f78', main: '#6d727b', title: '#383c44', sep: '#d5d8dc', faceBg: '#e6e8eb', name: '#383c44', line: '#6d727b', gem: ['#eef0f3', '#7d828b', '#2c2f36'] },
     hab: [['Gladiador', '1 vez: con 0 [Heart] sigues vivo hasta acabar tu siguiente turno. Si dejas a un rival a 0 [Heart], revives con 10 [Heart].|No revives con botiquín.'],
           ['Héroe', 'Al matar, te curas del todo y robas 3 [Equipment] y 3 [Items].'],
           ['Visión', 'Eliges dónde caen los [Drop].']] },
   ShowMaker: { hp: 20,
-    tema: { bg: '#2b4c9b', bg2: '#0a1743', ray: '#3f63b8', main: '#1f3b85', title: '#182f6e', sep: '#c6d0e8', faceBg: '#e0e6f4', name: '#f4f7ff', line: '#e6c96a', gem: ['#8fb0ff', '#2347a8', '#081647'] },
+    tema: { bg: '#ffffff', bg2: '#21408f', ray: '#122a6c', main: '#1f3b85', title: '#182f6e', sep: '#c6d0e8', faceBg: '#e0e6f4', name: '#182f6e', line: '#e6c96a', gem: ['#8fb0ff', '#2347a8', '#081647'] },
     hab: [['Dominio', '1 vez por turno: descarta 2 [Cards]|y busca 1 [Items] a elegir.'],
           ['Secreto', 'Tu [Equipment] está oculto hasta que se usa o se descarta. Tus [Weapons] se gastan al usarlas una vez.'],
           ['Luces y acción', 'Te mueves a través de [Wall] y [Window] (acabas en una casilla libre).'],
           ['Capa mágica', 'Si un rival te hace [Attack] con un arma y vives, tira un [Dice]: con 4–6 se la robas (a tu mano).']],
     duo: ['¡¡¡Sorpresa!!!', '1 vez por partida: cambias tu posición con la de tu aliado. No acaba tu turno.'] },
   Calamity: { hp: 16,
-    tema: { bg: '#f1e7fc', bg2: '#b292da', ray: '#dcc8f3', main: '#9a73cb', title: '#5d3592', sep: '#e4d6f4', faceBg: '#f2eafb', name: '#53308a', line: '#9a73cb', gem: ['#efdcff', '#9d6fd6', '#452070'] },
+    tema: { bg: '#ffffff', bg2: '#1f5a3b', ray: '#0f3d25', main: '#1f5637', title: '#17452b', sep: '#c5d9cd', faceBg: '#e0ece5', name: '#17452b', line: '#e6c96a', gem: ['#7fd6a2', '#1c7a48', '#07301a'] },
     hab: [['Arsenal', 'Al empezar tu turno robas 1 [Equipment] extra.'],
           ['Recarga', '1 vez por turno: descarta 2 [Equipment]|y roba 1 [Items].'],
           ['Lealtad', 'La primera [Weapons] que equipes es la única que puedes usar en toda la partida.']],
     duo: ['Experiencia madura', 'Puedes pasar 1 [Equipment] a tu aliado a cualquier distancia|(sigue siendo 1 carta por turno).'] },
   Powder: { hp: 20,
-    tema: { bg: '#ffbf73', bg2: '#ee7a12', ray: '#ffd6a0', main: '#ee7a12', title: '#b04c00', sep: '#fbd9b5', faceBg: '#fff0de', name: '#7d3300', line: '#b04c00', gem: ['#ffd9a0', '#f07a10', '#7a3200'] },
+    tema: { bg: '#ffffff', bg2: '#f28a28', ray: '#dd6c08', main: '#ee7a12', title: '#b04c00', sep: '#fbd9b5', faceBg: '#fff0de', name: '#b04c00', line: '#b04c00', gem: ['#ffd9a0', '#f07a10', '#7a3200'] },
     hab: [['Fuegos artificiales', 'Lanzas [Granade] sin límite por turno:|no acaban tu turno.|Al entrar, busca una [Granade].'],
           ['Coleccionista', 'Al empezar tu turno robas 1 [Items] extra. Al matar (rival o aliado) robas 5 [Items].'],
           ['Rebelde', 'Recibes +1 [Attack]. No puedes equipar [Vest].']] },
@@ -82,7 +82,9 @@ function monta(N) {
   // Silueta neutra mientras no haya arte: cabeza, cuello y hombros
   const silueta = (g, cx, cy, k, color, op) => { g.save(); g.globalAlpha = op; g.fillStyle = `color-mix(in srgb, ${color} 62%, white)`; g.translate(cx, cy); g.scale(k, k); g.beginPath(); g.ellipse(0, -150, 128, 160, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-58, -30); g.lineTo(-62, 70); g.bezierCurveTo(-120, 118, -300, 120, -345, 260); g.lineTo(-380, 640); g.lineTo(380, 640); g.lineTo(345, 260); g.bezierCurveTo(300, 120, 120, 118, 62, 70); g.lineTo(58, -30); g.closePath(); g.fill(); g.restore(); };
 
-  const fondo = () => capa('Fondo carta', g => { const v = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)), a = v(T.bg), b = v(T.bg2); for (let y = 0; y < H; y++) { g.fillStyle = `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * y / (H - 1))).join()})`; g.fillRect(0, y, W, 1); } });   // por filas: el degradado del lienzo lleva tramado y el PSD pesaría 10 veces más
+  const v = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)), mezcla = (a, b, k) => '#' + v(a).map((c, i) => Math.round(c + (v(b)[i] - c) * k).toString(16).padStart(2, '0')).join('');
+  const filas = (g, c1, c2) => { for (let y = 0; y < H; y++) { g.fillStyle = mezcla(c1, c2, y / (H - 1)); g.fillRect(0, y, W, 1); } };   // por filas: el degradado del lienzo lleva tramado y el PSD pesaría 10 veces más
+  const fondo = () => capa('Fondo carta', g => filas(g, T.bg, T.bg2));   // de blanco (arriba) a su color (abajo), como LowTea
   const marco = () => capa('Marco personaje', g => g.drawImage(IM['marco_' + N], 0, 0));
   const pie = () => { caja('Pie fondo', 436, 1728, 924, 1772, '#ffffff', T.main, 3, 22); texto('Pie', 'MODERN COLISEUM', W / 2 + 7, H - F1 + 7, 24, true, T.title, { center: true, tracking: 600 }); };
 
@@ -166,7 +168,7 @@ function monta(N) {
   // ---------- DELANTE ----------
   F = caras.delante;
   fondo();
-  capa('Rayos', g => { g.beginPath(); g.rect(F2, F2, W - 2 * F2, H - 2 * F2); g.clip(); g.fillStyle = T.ray; for (let i = 0; i < 32; i++) { const a = i / 32 * 2 * Math.PI, b = (i + 0.5) / 32 * 2 * Math.PI; g.beginPath(); g.moveTo(W / 2, 600); g.lineTo(W / 2 + 2400 * Math.cos(a), 600 + 2400 * Math.sin(a)); g.lineTo(W / 2 + 2400 * Math.cos(b), 600 + 2400 * Math.sin(b)); g.fill(); } }, 0.55);
+  capa('Rayos', g => { g.beginPath(); g.rect(F2, F2, W - 2 * F2, H - 2 * F2); g.clip(); g.beginPath(); for (let i = 0; i < 32; i++) { const a = i / 32 * 2 * Math.PI, b = (i + 0.5) / 32 * 2 * Math.PI; g.moveTo(W / 2, 600); g.lineTo(W / 2 + 2400 * Math.cos(a), 600 + 2400 * Math.sin(a)); g.lineTo(W / 2 + 2400 * Math.cos(b), 600 + 2400 * Math.sin(b)); g.closePath(); } g.clip(); filas(g, mezcla('#ffffff', T.ray, 0.42), T.ray); }, 0.55);
   capa('Halo', g => { g.filter = 'blur(110px)'; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(W / 2, 600, 400, 440, 0, 0, 7); g.fill(); }, T.halo || 0.6);
   marco();
   capa('Arte pendiente', g => { g.beginPath(); g.rect(135, 135, W - 270, 1262); g.clip(); silueta(g, W / 2, 790, 1.12, T.title, 1); });
@@ -211,6 +213,8 @@ function empaqueta(l) {
   try {
     await Promise.all(Object.entries(DATOS).map(([k, u]) => carga(k, u)));
     if (MODO === 'temas') return fin(Object.fromEntries(Object.entries(CARTAS).map(([k, c]) => [k, c.tema.gem])));
+    if (MODO === 'arte') { const P = PERSONAJE, k = mk(), g = k.getContext('2d', { willReadFrequently: true }), [a, b, c, d, r] = P.clip; g.imageSmoothingQuality = 'high'; g.beginPath(); g.roundRect(a, b, c - a, d - b, r); g.clip(); g.drawImage(IM.png, P.x, P.y, IM.png.width * P.s, IM.png.height * P.s); if (P.fin) { const [f1, f2] = P.fin; g.globalCompositeOperation = 'destination-out'; for (let y = f1; y < H; y++) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (y - f1) / (f2 - f1))})`; g.fillRect(0, y, W, 1); } } return fin(empaqueta({ name: P.name, k })); }   // poner_arte.py
+    if (MODO === 'png') { const k = mk(); k.getContext('2d').drawImage(IM.png, 0, 0); return fin(empaqueta({ name: PERSONAJE, k })); }
     const c = monta(PERSONAJE);
     if (MODO === 'ver') { document.body.style.width = 2 * W + 'px'; document.body.append(pinta(c.delante), pinta(c.detras)); document.title = JSON.stringify(c.info); return; }
     fin({ info: c.info, ...Object.fromEntries(['delante', 'detras'].map(f => [f, { capas: c[f].capas.map(l => l.clon ? { name: l.name, clon: true } : empaqueta(l)), textos: c[f].textos }])) });

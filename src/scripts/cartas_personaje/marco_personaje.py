@@ -1,7 +1,7 @@
 # Marco ornamentado de las cartas de PERSONAJE (para distinguirlas de las de objeto/equipamiento).
 # Genera un SVG de 1360×1860 (carta con sangrado, 508 ppp) y lo pasa a PNG transparente con Edge.
 # Uso: python -I marco_personaje.py <salida.png> [color_gema_claro color_gema color_gema_oscuro]
-#   Los colores de la gema son los del personaje (por defecto, rubí: LowTea).
+#   Los colores de la gema son los del personaje (por defecto, amarillo: LowTea).
 # Todo el marco cabe entre la línea de corte (60 px) y el contenido (150 px), sin tocar arte ni panel.
 import os
 import subprocess
@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 out = os.path.abspath(sys.argv[1])
-gem = sys.argv[2:5] if len(sys.argv) >= 5 else ['#ff8a98', '#b3122e', '#4f0612']
+gem = sys.argv[2:5] if len(sys.argv) >= 5 else ['#fffbd0', '#ffd91a', '#b38600']
 
 W, H = 1360, 1860
 B = 108          # centro de la banda dorada (a 108 px del borde: sobre ella se apoya el pie «MODERN COLISEUM»)
