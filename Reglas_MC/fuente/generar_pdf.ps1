@@ -13,9 +13,15 @@ $docs = @(
   @('manual.html', '?modo=imprimir', 'Manual_Modern_Coliseum_IMPRIMIR.pdf'),
   @('componentes.html', '', 'Componentes_Modern_Coliseum.pdf')
 )
-foreach ($doc in $docs) {
-  $html = Join-Path $src $doc[0]; $pdf = Join-Path $out $doc[2]
+& (Join-Path $src 'generar_imagenes.ps1')   # imágenes del manual
+# Los tres PDF se generan a la vez, cada uno con su perfil de Edge
+$n = 0; $procs = foreach ($doc in $docs) {
+  $n++; $html = Join-Path $src $doc[0]; $pdf = Join-Path $out $doc[2]
   $url = 'file:///' + ($html -replace '\\', '/') + $doc[1]
-  Start-Process -FilePath $edge -ArgumentList @('--headless=new', '--disable-gpu', '--no-pdf-header-footer', '--allow-file-access-from-files', "--user-data-dir=$profile", "--print-to-pdf=$pdf", $url) -Wait -WindowStyle Hidden
+  Start-Process -FilePath $edge -ArgumentList @('--headless=new', '--disable-gpu', '--no-pdf-header-footer', '--allow-file-access-from-files', "--user-data-dir=${profile}_$n", "--print-to-pdf=$pdf", $url) -PassThru -WindowStyle Hidden
+}
+$procs | ForEach-Object { if (-not $_.WaitForExit(120000)) { try { $_.Kill() } catch {}; throw 'Edge no terminó.' } }
+foreach ($doc in $docs) {
+  $pdf = Join-Path $out $doc[2]
   Write-Host "$($doc[2]): $(if (Test-Path $pdf) { 'OK' } else { 'ERROR' })"
 }

@@ -13,7 +13,7 @@ const CARTAS = {
           ['Pacto de almas', 'Cada 3 [Heart] que pagas dan +1 a la tirada (te queda mínimo 1 [Heart]). No puedes recibir curación ni revivir.'],
           ['Condenación', 'Causas [Attack] ×2 y te curas|tantos [Heart] como el [Attack] final.']] },
   Nocturne: { hp: 20,
-    tema: { bg: '#ffffff', bg2: '#b292da', ray: '#9670c8', main: '#9a73cb', title: '#5d3592', sep: '#e4d6f4', faceBg: '#f2eafb', name: '#5d3592', line: '#9a73cb', gem: ['#efdcff', '#9d6fd6', '#452070'] },
+    tema: { bg: '#ffffff', bg2: '#21408f', ray: '#122a6c', main: '#1f3b85', title: '#182f6e', sep: '#c6d0e8', faceBg: '#e0e6f4', name: '#182f6e', line: '#e6c96a', gem: ['#8fb0ff', '#2347a8', '#081647'] },
     hab: [['Sangre fría', 'Solo puedes usar la daga: hace 8 [Attack].|Al entrar, busca una daga.'],
           ['Disfraz', 'Al recibir [Attack] vuelves a uno de tus inicios.'],
           ['Camuflaje', 'No puedes equipar [Backbag].|Solo robas 1 [Cards] por turno.']] },
@@ -34,7 +34,7 @@ const CARTAS = {
           ['Héroe', 'Al matar, te curas del todo y robas 3 [Equipment] y 3 [Items].'],
           ['Visión', 'Eliges dónde caen los [Drop].']] },
   ShowMaker: { hp: 20,
-    tema: { bg: '#ffffff', bg2: '#21408f', ray: '#122a6c', main: '#1f3b85', title: '#182f6e', sep: '#c6d0e8', faceBg: '#e0e6f4', name: '#182f6e', line: '#e6c96a', gem: ['#8fb0ff', '#2347a8', '#081647'] },
+    tema: { bg: '#ffffff', bg2: '#b292da', ray: '#9670c8', main: '#9a73cb', title: '#5d3592', sep: '#e4d6f4', faceBg: '#f2eafb', name: '#5d3592', line: '#9a73cb', gem: ['#efdcff', '#9d6fd6', '#452070'] },
     hab: [['Dominio', '1 vez por turno: descarta 2 [Cards]|y busca 1 [Items] a elegir.'],
           ['Secreto', 'Tu [Equipment] está oculto hasta que se usa o se descarta. Tus [Weapons] se gastan al usarlas una vez.'],
           ['Luces y acción', 'Te mueves a través de [Wall] y [Window] (acabas en una casilla libre).'],
@@ -199,6 +199,16 @@ function pinta(F) {                                  // vista previa: capas + te
   for (const t of F.textos) { g.font = fuente(t.size, t.bold); g.textAlign = t.center ? 'center' : 'left'; g.letterSpacing = (t.tracking || 0) / 1000 * t.size + 'px'; if (t.borde) { g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = t.borde; g.strokeText(t.s, t.x, t.y); } g.fillStyle = t.color; g.fillText(t.s, t.x, t.y); }
   return c;
 }
+function limpia(img, max) {                          // borra los trozos sueltos de menos de `max` píxeles
+  const c = document.createElement('canvas'), w = c.width = img.width, h = c.height = img.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const I = g.getImageData(0, 0, w, h), d = I.data, v = new Uint8Array(w * h), fuera = [];
+  for (let s = 0; s < w * h; s++) {
+    if (v[s] || !d[s * 4 + 3]) continue; const q = [s]; v[s] = 1;
+    for (let i = 0; i < q.length; i++) { const x = q[i] % w, y = (q[i] - x) / w; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = x + a, Y = y + b, n = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && !v[n] && d[n * 4 + 3]) { v[n] = 1; q.push(n); } } }
+    if (q.length < max) { let op = 0; for (const n of q) { op = Math.max(op, d[n * 4 + 3]); d[n * 4 + 3] = 0; } fuera.push([s % w, Math.floor(s / w), q.length, op]); }
+  }
+  g.putImageData(I, 0, 0); return [c, fuera];
+}
 // ===== Salida =====
 function packRow(d, a, n, out) { const st = out.length; let i = 0; while (i < n) { let r = 1; while (i + r < n && r < 128 && d[a + i + r] === d[a + i]) r++; if (r > 2) { out.push(257 - r, d[a + i]); i += r; continue; } let k = i; while (k < n && k - i < 128 && !(k + 2 < n && d[a + k] === d[a + k + 1] && d[a + k] === d[a + k + 2])) k++; out.push(k - i - 1); for (let j = i; j < k; j++) out.push(d[a + j]); i = k; } return out.length - st; }
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
@@ -213,7 +223,7 @@ function empaqueta(l) {
   try {
     await Promise.all(Object.entries(DATOS).map(([k, u]) => carga(k, u)));
     if (MODO === 'temas') return fin(Object.fromEntries(Object.entries(CARTAS).map(([k, c]) => [k, c.tema.gem])));
-    if (MODO === 'arte') { const P = PERSONAJE, k = mk(), g = k.getContext('2d', { willReadFrequently: true }), [a, b, c, d, r] = P.clip; g.imageSmoothingQuality = 'high'; g.beginPath(); g.roundRect(a, b, c - a, d - b, r); g.clip(); g.drawImage(IM.png, P.x, P.y, IM.png.width * P.s, IM.png.height * P.s); if (P.fin) { const [f1, f2] = P.fin; g.globalCompositeOperation = 'destination-out'; for (let y = f1; y < H; y++) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (y - f1) / (f2 - f1))})`; g.fillRect(0, y, W, 1); } } return fin(empaqueta({ name: P.name, k })); }   // poner_arte.py
+    if (MODO === 'arte') { const P = PERSONAJE, k = mk(), g = k.getContext('2d', { willReadFrequently: true }), [a, b, c, d, r] = P.clip; g.imageSmoothingQuality = 'high'; g.beginPath(); g.roundRect(a, b, c - a, d - b, r); g.clip(); const [im, motas] = limpia(IM.png, P.motas || 0); g.drawImage(im, P.x, P.y, im.width * P.s, im.height * P.s); if (P.fin) { const [f1, f2] = P.fin; g.globalCompositeOperation = 'destination-out'; for (let y = f1; y < H; y++) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (y - f1) / (f2 - f1))})`; g.fillRect(0, y, W, 1); } } return fin({ ...empaqueta({ name: P.name, k }), motas }); }   // poner_arte.py
     if (MODO === 'png') { const k = mk(); k.getContext('2d').drawImage(IM.png, 0, 0); return fin(empaqueta({ name: PERSONAJE, k })); }
     const c = monta(PERSONAJE);
     if (MODO === 'ver') { document.body.style.width = 2 * W + 'px'; document.body.append(pinta(c.delante), pinta(c.detras)); document.title = JSON.stringify(c.info); return; }

@@ -3,36 +3,42 @@
 <head>
 <meta charset="utf-8">
 <title>Modern Coliseum — Manual de reglas</title>
-<link rel="stylesheet" href="estilo.css">
+<!-- 12 páginas A5. Las imágenes de img/ las crea generar_imagenes.ps1; los números de la página 11 salen de config.js -->
+<link rel="stylesheet" href="manual.css">
 <style>@page { size: A4 landscape; margin: 0; }</style>
 </head>
 <body>
 
   <div class="page cover">
-    <div class="studio">RAMUREMU</div>
-    <h1>MODERN<br>COLISEUM</h1>
-    <div class="sub">Shooter táctico de tablero</div>
-    <div class="badges">
-      <div class="badge"><b>1v1</b><span>O 2V2</span></div>
-      <div class="badge"><b>14+</b><span>AÑOS</span></div>
-      <div class="badge"><b>40+</b><span>MINUTOS</span></div>
+    <svg class="bg" viewBox="0 0 1485 2100" preserveAspectRatio="none">
+      <defs><radialGradient id="g1" cx="50%" cy="36%" r="55%"><stop offset="0" stop-color="#1f6f7e" stop-opacity=".95"/><stop offset=".6" stop-color="#14505c" stop-opacity=".4"/><stop offset="1" stop-color="#14505c" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1485" height="2100" fill="#070d13"/><rect width="1485" height="2100" fill="url(#g1)"/><g class="suelo" stroke="#4fb3c4" stroke-width="2.4"></g></svg>
+    <div class="in">
+      <div class="live"><i></i>EN DIRECTO</div><img class="logo" src="img/logo.png" alt="Modern Coliseum"><div class="lema">ELLOS LUCHAN. TÚ ELIGES QUIÉN. EL MUNDO MIRA.</div>
+      <div class="sub">Shooter táctico de tablero</div>
+      <div class="badges"><img src="../../src/Export/Caja/Pegatinas_sueltas/jugadores.png" alt="2 o 4 jugadores"><img src="../../src/Export/Caja/Pegatinas_sueltas/edad.png" alt="14+ años"><img src="../../src/Export/Caja/Pegatinas_sueltas/duracion.png" alt="40+ minutos"></div>
+      <div class="kind">MANUAL DE REGLAS</div>
+      <div class="by"><img src="img/ramuremu.png" alt=""><span>Un juego de Ramuremu</span></div>
     </div>
-    <div class="obj"><b>OBJETIVO</b>Elimina a todos los personajes del rival.</div>
-    <div class="kind">MANUAL DE REGLAS · VERSIÓN 4</div>
   </div>
 
-  <div class="page">
+  <div class="page t-prep">
+    <div class="head"><h1>Antes de jugar</h1><div class="ic"><img src="../../src/Elements/Cards.png" alt=""><img src="../../src/Elements/Dice.png" alt=""></div></div>
+    <div class="box"><b>Objetivo:</b> elimina a todos los personajes del rival.</div>
     <h2>Componentes</h2>
-    <table class="comp">
-      <tr><td>Mapas 13 × 13</td><td class="n">3</td><td>Cartas de equipamiento</td><td class="n">30</td></tr>
-      <tr><td>Cartas de personaje</td><td class="n">9</td><td>Drops</td><td class="n">2</td></tr>
-      <tr><td>Fichas de personaje</td><td class="n">4</td><td>Dados</td><td class="n">10</td></tr>
-      <tr><td>Cartas de orden (1–4)</td><td class="n">4</td><td>Contador de rondas</td><td class="n">1</td></tr>
-      <tr><td>Cartas de objeto</td><td class="n">48</td><td>Contadores de HP</td><td class="n">4</td></tr>
-    </table>
-    <p class="small" style="margin-top:1.2mm">El detalle de cada carta está en el documento «Componentes».</p>
-
-    <h2>Preparación <span class="tag">1 VS 1</span></h2>
+    <div class="comp">
+      <div><div class="im pila"><img src="img/mapa_1.png" alt=""><img src="img/mapa_2.png" alt=""><img src="img/mapa_3.png" alt=""></div><b>3</b>mapas de 13 × 13</div>
+      <div><div class="im"><img src="img/carta_personaje.png" alt=""></div><b>9</b>cartas de personaje</div>
+      <div><div class="im"><img src="img/carta_objeto.png" alt=""></div><b>48</b>cartas de objeto</div>
+      <div><div class="im"><img src="img/carta_equipamiento.png" alt=""></div><b>30</b>cartas de equipamiento</div>
+      <div><div class="im"><div class="naipe">1–4</div></div><b>4</b>cartas de orden</div>
+      <div><div class="im"><div class="ficha"><svg viewBox="0 0 26 34"><circle cx="13" cy="7" r="7" fill="#d6e6ff"/><path d="M0 33Q0 17 13 17T26 33Z" fill="#d6e6ff"/></svg></div></div><b>4</b>fichas de personaje</div>
+      <div><div class="im"><img src="../../src/Elements/Dice.png" alt=""></div><b>10</b>dados</div>
+      <div><div class="im"><img src="../../src/Elements/Heart.png" alt=""></div><b>4</b>contadores de HP</div>
+      <div><div class="im"><div class="cont">1</div></div><b>1</b>contador de rondas</div>
+      <div><div class="im"><img src="../../src/Elements/Drop.png" alt=""></div><b>2</b>marcadores de drop</div>
+    </div>
+    <h2>Preparación <span class="tag uno">1 VS 1</span></h2>
     <ol class="steps">
       <li>Elegid un mapa.</li>
       <li>Barajad cada mazo por separado.</li>
@@ -44,53 +50,53 @@
       <li>Cada jugador roba 3 cartas de equipamiento y 3 de objeto.</li>
       <li>Poned el contador de rondas en 1.</li>
     </ol>
-    <p class="small">Cada personaje solo se puede elegir una vez. Las habilidades «al entrar en juego» se aplican al colocar la ficha.</p>
+    <p class="small">Cada personaje solo se puede elegir una vez. Las habilidades «al entrar» se aplican al colocar la ficha.</p>
     <div class="box"><b>Victoria 1 vs 1:</b> gana quien elimine los 3 personajes del rival.</div>
-    <div class="pnum">2</div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>2</b></div>
   </div>
 
-  <div class="page">
-    <h2>Modo 2 vs 2</h2>
+  <div class="page t-duo">
+    <div class="head"><h1>Modo 2 vs 2</h1><div class="ic"><img src="../../src/Elements/Shield.png" alt=""></div></div>
     <p>Dos equipos de 2 jugadores. Se juega igual que el 1 vs 1, con estos cambios:</p>
-    <h3>Preparación</h3>
-    <ul>
+    <h2>Preparación <span class="tag">2 VS 2</span></h2>
+    <ol class="steps">
       <li>Cada equipo tira un dado. El que saque más elige primero.</li>
       <li>Cada equipo elige sus 4 personajes en conjunto: <b>A, B, B, A, A, B, B, A</b>.</li>
       <li>Después, cada equipo se los reparte: <b>2 personajes por jugador</b>.</li>
       <li>El equipo que eligió segundo decide qué equipo juega primero.</li>
       <li>Orden de turno alternando equipos: <b>A1, B1, A2, B2</b>.</li>
       <li>Cada equipo empieza en su lado del mapa y comparte sus 2 inicios.</li>
-    </ul>
-    <h3>Pasar cartas</h3>
+    </ol>
+    <h2>Pasar cartas</h2>
     <ul>
       <li>Tu compañero debe estar dentro de tu 3 × 3.</li>
       <li>1 carta por turno. Nunca una carta equipada.</li>
       <li>No acaba tu turno.</li>
       <li>Si tu compañero pasa de su límite de mano, descarta al final de su turno.</li>
     </ul>
-    <h3>Fuego amigo</h3>
+    <h2>Fuego amigo</h2>
     <ul>
       <li>Las granadas también hacen daño a tu compañero.</li>
       <li>Solo puedes disparar a personajes rivales.</li>
     </ul>
-    <h3>Jugador sin personajes</h3>
+    <h2>Jugador sin personajes</h2>
     <p>Si pierdes tus 2 personajes, te saltas tus turnos y tu mano va debajo de los mazos. Tu compañero sigue jugando.</p>
-    <h3>Habilidades (dúo)</h3>
-    <p>Solo se usan en el modo 2 vs 2. Las tienen Baraquiel, LowTea, ShowMaker y Calamity (ver sus cartas).</p>
+    <h2>Habilidades de dúo</h2>
+    <p>Son las que llevan la etiqueta <span class="tag">2 VS 2</span> en la carta. Solo se usan en este modo. Las tienen Baraquiel, LowTea, ShowMaker y Calamity.</p>
     <div class="box"><b>Victoria 2 vs 2:</b> gana el equipo que elimine los 4 personajes del equipo rival.</div>
-    <div class="pnum">3</div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>3</b></div>
   </div>
 
-  <div class="page">
+  <div class="page t-prep">
+    <div class="head"><h1>La ronda y tu turno</h1><div class="ic"><img src="../../src/Elements/Cards.png" alt=""><img src="../../src/Elements/Traces.png" alt=""></div></div>
     <h2>La ronda</h2>
     <ol class="steps">
       <li><b>Robo.</b> Cada jugador elige: 2 cartas de objeto, 2 de equipamiento o 1 de cada.</li>
-      <li><b>Dados.</b> Cada jugador tira sus dados de movimiento no guardados (ver página 5).</li>
+      <li><b>Dados.</b> Cada jugador tira sus dados de movimiento no guardados (página 5).</li>
       <li><b>Turnos.</b> Cada jugador juega su turno según su carta de orden.</li>
       <li><b>Fin.</b> Avanzad el contador de rondas. Al empezar las rondas 5, 10, 15… cae un drop.</li>
     </ol>
     <p class="small">Si lo preferís, cada jugador puede robar al empezar su turno: el efecto es el mismo.</p>
-
     <h2>Tu turno</h2>
     <p>Haz lo que quieras, en cualquier orden:</p>
     <ul>
@@ -98,13 +104,11 @@
       <li>Equipar armas, chalecos y mochilas.</li>
       <li>Curarte.</li>
       <li>Descartar cartas.</li>
-      <li>Pasar una carta a tu compañero <span class="tag">2 VS 2</span></li>
+      <li>Pasar una carta a tu compañero. <span class="tag">2 VS 2</span></li>
     </ul>
-    <div class="box"><b>Tu turno acaba</b> al hacer una de estas acciones:
-      <ul style="margin-top:.8mm"><li>Disparar o lanzar una granada.</li><li>Recoger un drop.</li><li>Pasar.</li></ul>
-    </div>
+    <div class="box"><p><b>Tu turno acaba</b> al hacer una de estas acciones:</p>
+      <ul><li>Disparar o lanzar una granada.</li><li>Recoger un drop.</li><li>Pasar.</li></ul></div>
     <p>Al final de tu turno decides qué dados sin usar guardas y, si tienes más cartas que tu límite, descartas hasta cumplirlo.</p>
-
     <h2>Tu mano y tu equipo</h2>
     <ul>
       <li>Límite: <b>7 cartas</b>. La mochila sube el límite: +2, +3 o +5.</li>
@@ -114,11 +118,12 @@
       <li>Si buscas una carta concreta en un mazo, barájalo después.</li>
     </ul>
     <p class="small">Las habilidades de los personajes y los datos de las armas están en sus cartas. Si una carta contradice el manual, manda la carta.</p>
-    <div class="pnum">4</div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>4</b></div>
   </div>
 
-  <div class="page">
-    <h2>Movimiento</h2>
+  <div class="page t-mov">
+    <div class="head"><h1>Movimiento</h1><div class="ic"><img src="../../src/Elements/Dice.png" alt=""><img src="../../src/Elements/Traces.png" alt=""></div></div>
+    <h2>Cómo te mueves</h2>
     <ul>
       <li>Cada jugador tiene <b>2 dados</b> de movimiento.</li>
       <li>Para moverte, usa <b>un dado o la suma de los dos</b>.</li>
@@ -128,56 +133,63 @@
       <li>Paredes, ventanas, drops y personajes bloquean el paso.</li>
       <li>Puedes no moverte.</li>
     </ul>
-    <h3>Guardar dados</h3>
+    <h2>Guardar dados</h2>
     <ul>
       <li>Al final de tu turno puedes guardar 1 o 2 dados sin usar para la ronda siguiente.</li>
       <li>En esa ronda solo tiras los dados que no guardaste.</li>
       <li>Nunca tienes más de 2 dados.</li>
     </ul>
-    <div class="ex"><b class="lbl">EJEMPLO</b>Sacas un 3 y un 6.<br>Puedes mover 3, 6 u 8 (la suma es 9, pero el máximo es 8).<br>Mueves 3 y guardas el 6.<br>En la ronda siguiente solo tiras 1 dado.</div>
+    <div class="ex"><b class="lbl">EJEMPLO</b>Sacas un 3 y un 6. Puedes mover 3, 6 u 8 (la suma es 9, pero el máximo es 8).<br>Mueves 3 y guardas el 6. En la ronda siguiente solo tiras 1 dado.</div>
     <div class="ex"><b class="lbl">EJEMPLO CON MODIFICADOR</b>Llevas la daga (+2). Sacas un 5 y un 4.<br>Sumas 9, el máximo es 8, y le añades +2: <b>10 pasos</b>.</div>
-    <h3>Casillas del mapa</h3>
-    <ul>
-      <li><b>Pared:</b> bloquea el paso y la línea de tiro.</li>
-      <li><b>Ventana:</b> bloquea el paso, pero no la línea de tiro.</li>
-      <li><b>Drop:</b> bloquea como una pared mientras está en el tablero.</li>
-      <li><b>Inicio (A / B):</b> donde entran los personajes de cada lado.</li>
-      <li><b>Casilla de drop:</b> donde pueden caer los drops.</li>
-    </ul>
-    <div class="pnum">5</div>
+    <h2>Casillas del mapa</h2>
+    <div class="cas">
+      <div><img src="img/pared.png" alt=""><b>Pared</b>Bloquea el paso y la línea de tiro.</div>
+      <div><img src="img/ventana.png" alt=""><b>Ventana</b>Bloquea el paso, pero no la línea de tiro.</div>
+      <div><img src="img/casilla_drop.png" alt=""><b>Casilla de drop</b>Donde pueden caer los drops.</div>
+      <div><img src="img/inicio_a.png" alt=""><b>Inicio A</b>Donde entran los personajes de ese lado.</div>
+      <div><img src="img/inicio_b.png" alt=""><b>Inicio B</b>Donde entran los personajes de ese lado.</div>
+    </div>
+    <p class="small" style="margin-top:2mm">Un <b>drop</b> bloquea como una pared mientras está en el tablero. El dibujo de las paredes cambia según el mapa.</p>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>5</b></div>
   </div>
 
-  <div class="page">
-    <h2>Combate</h2>
+  <div class="page t-com">
+    <div class="head"><h1>Combate</h1><div class="ic"><img src="../../src/Elements/Weapons.png" alt=""><img src="../../src/Elements/Bullet.png" alt=""></div></div>
+    <h2>Atacar</h2>
     <ul>
       <li>Solo puedes llevar <b>un arma</b> equipada.</li>
       <li>Munición <b>ligera</b> (Persecutor, Cavalier) o <b>pesada</b> (Lifer, Adjudicator). La daga no usa munición.</li>
       <li><b>1 carta de munición = 1 disparo.</b> Se gasta aunque falles. El arma se queda.</li>
     </ul>
     <ol class="steps">
-      <li>El rival está dentro del alcance.</li>
-      <li>Hay línea de tiro.</li>
+      <li>Comprueba que el rival está dentro del alcance.</li>
+      <li>Comprueba que hay línea de tiro.</li>
       <li>Elige cuántos disparos haces (hasta el máximo del arma) y tira 1 dado por disparo.</li>
       <li>Suma el daño de todos los impactos.</li>
       <li>Aplica el orden del daño (página 7).</li>
     </ol>
-    <h3>Alcance</h3>
-    <div class="rangebox">
-      <div class="rgrid" id="rgrid"></div>
-      <div class="txt">El alcance es un cuadrado con tu casilla en el centro.<br><b>Gris oscuro:</b> 3×3<br><b>Gris claro:</b> 5×5<br><b>Blanco:</b> 7×7<br>Las diagonales cuentan.</div>
-    </div>
-    <h3>Línea de tiro</h3>
+    <h2>Alcance</h2>
+    <div class="rangebox"><div class="rgrid" id="rgrid"></div>
+      <div class="key"><p>Es un cuadrado con tu casilla en el centro. Las diagonales cuentan.</p>
+        <p><i class="r1"></i><b>3 × 3</b></p><p><i class="r2"></i><b>5 × 5</b> (incluye el 3 × 3)</p><p><i class="r3"></i><b>7 × 7</b> (incluye los dos anteriores)</p></div></div>
+    <h2>Línea de tiro</h2>
     <p>Traza una línea recta del centro de tu casilla al centro de la del rival. Si atraviesa una pared o un drop, no puedes disparar. Si solo roza una esquina, sí puedes. Las ventanas y los personajes no la bloquean. <b>El Adjudicator atraviesa 1 pared o 1 drop.</b></p>
-    <h3>Chaleco</h3>
+    <div class="tiros">
+      <div class="tiro si"><div class="fila"><div><span class="p">TÚ</span></div><div></div><div></div><div><span class="p r"></span></div></div><b>Sí:</b> camino libre</div>
+      <div class="tiro si"><div class="fila"><div><span class="p">TÚ</span></div><div></div><div style="background-image:url(img/ventana.png)"></div><div><span class="p r"></span></div></div><b>Sí:</b> hay una ventana</div>
+      <div class="tiro no"><div class="fila"><div><span class="p">TÚ</span></div><div></div><div style="background-image:url(img/pared.png)"></div><div><span class="p r"></span></div></div><b>No:</b> hay una pared</div>
+    </div>
+    <h2>Chaleco</h2>
     <ul>
       <li>Resta 2, 4 o 6 al daño total del ataque.</li>
       <li>Se gasta si le llega daño, aunque el daño quede en 0. Si fallas todos los disparos, no se gasta.</li>
-      <li>La daga lo ignora. La granada no: la reduce y lo gasta.</li>
+      <li>La daga lo ignora. La granada no: el chaleco la reduce y se gasta.</li>
     </ul>
-    <div class="pnum">6</div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>6</b></div>
   </div>
 
-  <div class="page">
+  <div class="page t-com">
+    <div class="head"><h1>Granada y daño</h1><div class="ic"><img src="../../src/Elements/Granade.png" alt=""><img src="../../src/Elements/Attack.png" alt=""></div></div>
     <h2>Granada</h2>
     <ul>
       <li>Es una carta de objeto. Se gasta al lanzarla.</li>
@@ -187,26 +199,28 @@
       <li>Las paredes cortan la explosión: no daña a quien tenga una pared entre el centro y él.</li>
       <li>Lanzar una granada acaba tu turno.</li>
     </ul>
-
+    <div class="rangebox"><div class="egrid"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div class="x"></div><div class="x"><span class="p r"></span></div><div></div><div></div><div><span class="p">TÚ</span></div><div></div><div class="x"></div><div class="x"><img src="../../src/Elements/Granade.png" alt=""></div><div class="x"></div><div></div><div></div><div></div><div></div><div class="x"></div><div class="x"></div><div class="x"></div><div><span class="p g"></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+      <div class="key"><p><i style="background:#f7c9a0"></i>Zona de la explosión (3 × 3)</p><p><span class="p r"></span>Recibe 3 de daño</p><p><span class="p g"></span>Está fuera: no recibe daño</p></div></div>
     <h2>Orden del daño</h2>
-    <ol class="steps">
-      <li><b>Impactos:</b> daño del arma × aciertos.</li>
-      <li><b>Atacante:</b> Kardia ×2, Baraquiel −2.</li>
-      <li><b>Chaleco</b> del defensor: −2, −4 o −6.</li>
-      <li><b>Defensor:</b> Powder +1, Rino ×2 si saca un 6 (si no, −1).</li>
-      <li><b>Esquiva:</b> LowTea con un 6.</li>
-    </ol>
+    <div class="flujo">
+      <div><b>1 Impactos</b>Daño del arma × aciertos</div>
+      <div><b>2 Atacante</b>Kardia ×2<br>Baraquiel −2</div>
+      <div><b>3 Chaleco</b>−2, −4 o −6</div>
+      <div><b>4 Defensor</b>Powder +1<br>Rino ×2 si saca un 6 (si no, −1)</div>
+      <div><b>5 Esquiva</b>LowTea con un 6</div>
+    </div>
     <p class="small">Los pasos 4 y 5 solo se aplican si queda daño después del chaleco. El daño nunca baja de 0.</p>
-    <div class="ex"><b class="lbl">EJEMPLO</b>Kardia dispara el Persecutor a Powder, que lleva un chaleco de nivel 1. Acierta 2 disparos.<br>2 × 3 = 6 → Kardia ×2 = 12 → chaleco −2 = 10 → Powder +1 = <b>11 de daño</b>. Kardia se cura 11 HP (Condenación).</div>
-    <div class="pnum">7</div>
-  </div>
-
-  <div class="page">
-    <h2>Daño</h2>
+    <div class="ex"><b class="lbl">EJEMPLO</b>Kardia dispara el Persecutor a Powder, que lleva un chaleco de nivel 1. Acierta 2 disparos.<br>2 × 3 = 6 → Kardia ×2 = 12 → chaleco −2 = 10 → Powder +1 = <b>11 de daño</b>.<br>Kardia se cura 11 HP (Condenación).</div>
+    <h2>Recibir daño</h2>
     <ul>
       <li>Restas el daño a tus HP.</li>
       <li>Te quedas en tu casilla. No pierdes cartas ni equipo (salvo el chaleco gastado).</li>
     </ul>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>7</b></div>
+  </div>
+
+  <div class="page t-hp">
+    <div class="head"><h1>Curación, muerte y drop</h1><div class="ic"><img src="../../src/Elements/Kit.png" alt=""><img src="../../src/Elements/Dead.png" alt=""><img src="../../src/Elements/Drop.png" alt=""></div></div>
     <h2>Curación</h2>
     <ul>
       <li><b>Venda:</b> +2 HP. <b>Botiquín:</b> +4 HP.</li>
@@ -214,7 +228,6 @@
       <li>No puedes pasar de tus HP máximos.</li>
     </ul>
     <div class="box"><b>Revivir.</b> Si llegas a 0 HP, puedes usar un botiquín en ese momento, aunque no sea tu turno. Vuelves con 2 HP (Baraquiel: 6 HP, o 4 HP con una venda). Captain y Kardia no pueden revivir así.</div>
-
     <h2>Muerte de un personaje</h2>
     <p>Si llegas a 0 HP y no revives:</p>
     <ol class="steps">
@@ -223,17 +236,7 @@
       <li>Conservas tu mano y tus dados.</li>
       <li>Saca tu siguiente personaje en uno de tus inicios libres.</li>
     </ol>
-    <p>Si tu personaje muere durante tu turno, tu turno acaba. Las habilidades «al entrar en juego» se aplican al sacar el nuevo personaje.</p>
-
-    <h2>Cartas de orden</h2>
-    <ul>
-      <li>Indican quién juega primero (1) y después (2, 3, 4).</li>
-      <li>El orden se mantiene toda la partida.</li>
-    </ul>
-    <div class="pnum">8</div>
-  </div>
-
-  <div class="page">
+    <p>Si tu personaje muere durante tu turno, tu turno acaba. Las habilidades «al entrar» se aplican al sacar el nuevo personaje.</p>
     <h2>Drop</h2>
     <ul>
       <li>Cae al empezar las rondas 5, 10, 15…, antes de que juegue nadie.</li>
@@ -243,29 +246,40 @@
       <li>Para recogerlo, ponte en una casilla al lado (horizontal o vertical). Robas 5 cartas de equipamiento y 5 de objeto.</li>
       <li>Desaparece al recogerlo. Recogerlo acaba tu turno.</li>
     </ul>
-
-    <h2>Aclaraciones</h2>
-    <ul class="small" style="font-size:7.6pt">
-      <li><b>Kardia:</b> también tira «666» al lanzar granadas. Un acierto vale para el resto del turno. Con Pacto de almas paga 3 HP por cada +1 que le falte para llegar al siguiente múltiplo de 6; siempre le queda al menos 1 HP. Solo se cura con Condenación (no con su propia granada).</li>
-      <li><b>ShowMaker (Secreto):</b> su equipo va boca abajo hasta que lo usa o lo descarta. Dispara las balas normales del arma, pero después de ese ataque el arma se descarta.</li>
-      <li><b>ShowMaker (Capa mágica):</b> solo con armas equipadas de un rival (no granadas). Si sigue vivo tras el daño, tira un dado: con 4, 5 o 6 el arma pasa a su mano.</li>
-      <li><b>Powder:</b> sin límite de granadas por turno: lanzarlas no acaba su turno; disparar sí.</li>
-      <li><b>Powder y Calamity:</b> sus cartas extra (Coleccionista, Arsenal) se roban al empezar su turno. La Recarga de Calamity pide exactamente 2 equipamientos y da 1 objeto.</li>
-      <li><b>Captain (Gladiador):</b> si llega a 0 HP en su propio turno, aguanta hasta el final de su siguiente turno.</li>
-      <li><b>Revivir con botiquín</b> no activa la Bendición de Baraquiel. Rino sí puede revivir.</li>
-      <li><b>LowTea (Mano oculta):</b> justo después de una tirada suya o de un rival, puede gastar un dado guardado y poner su valor en uno de los dados tirados. Vale para disparos, Elegancia suprema, Atlas, Capa mágica y 666, aunque no sea su turno. En su turno también puede cambiar así un dado de movimiento: el suyo, uno de un rival que aún no ha jugado o uno que un rival se ha guardado. El dado gastado ya no sirve para nada más esa ronda.</li>
-      <li><b>Orar</b> (dúo): la curación al compañero también lleva el +2 y la Bendición. Sirve también con Rino.</li>
-      <li><b>Gentileza</b> (dúo): el compañero se cura +3 esté donde esté (no Kardia ni Captain en Gladiador).</li>
-      <li><b>Captain en Gladiador:</b> las curaciones no le sirven; solo revive con 10 HP si deja a un rival a 0 HP.</li>
-      <li><b>Experiencia madura</b> (dúo): Calamity puede pasar un equipamiento a cualquier distancia, pero cuenta como su única carta pasada del turno.</li>
-      <li><b>¡¡¡Sorpresa!!!</b> (dúo): a cualquier distancia; no acaba el turno.</li>
-      <li><b>Matar a un compañero</b> (granada): Powder roba sus 5 objetos; Captain no activa Héroe.</li>
+    <h2>Cartas de orden</h2>
+    <ul>
+      <li>Indican quién juega primero (1) y después (2, 3, 4).</li>
+      <li>El orden se mantiene toda la partida.</li>
     </ul>
-    <div class="pnum">9</div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>8</b></div>
   </div>
 
-  <div class="page">
-    <h2>Resumen de la ronda</h2>
+  <div class="page t-drop">
+    <div class="head"><h1>Aclaraciones</h1><div class="ic"><img src="../../src/Elements/Cards.png" alt=""></div></div>
+    <div class="acl">
+      <div><div class="dos-caras"><img src="img/cara_Kardia.png" alt=""></div><div><b class="nom">Kardia</b><p>También tira «666» al lanzar granadas. Un acierto vale para el resto del turno. Con <b>Pacto de almas</b> paga 3 HP por cada +1 que le falte para llegar al siguiente múltiplo de 6; siempre le queda al menos 1 HP. Solo se cura con <b>Condenación</b> (no con su propia granada).</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_LowTea.png" alt=""></div><div><b class="nom">LowTea</b><p><b>Mano oculta:</b> justo después de una tirada suya o de un rival, puede gastar un dado guardado y poner su valor en uno de los dados tirados. Vale para disparos, Elegancia suprema, Atlas, Capa mágica y 666, aunque no sea su turno. En su turno también puede cambiar así un dado de movimiento: el suyo, uno de un rival que aún no ha jugado o uno que un rival se ha guardado. El dado gastado ya no sirve para nada más esa ronda.</p>
+        <p><b>Gentileza</b> <span class="tag">2 VS 2</span> El compañero se cura +3 esté donde esté (no Kardia ni Captain en Gladiador).</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_ShowMaker.png" alt=""></div><div><b class="nom">ShowMaker</b><p><b>Secreto:</b> su equipo va boca abajo hasta que lo usa o lo descarta. Dispara las balas normales del arma, pero después de ese ataque el arma se descarta.</p>
+        <p><b>Capa mágica:</b> solo con armas equipadas de un rival (no granadas). Si sigue vivo tras el daño, tira un dado: con 4, 5 o 6 el arma pasa a su mano.</p>
+        <p><b>¡¡¡Sorpresa!!!</b> <span class="tag">2 VS 2</span> A cualquier distancia; no acaba el turno.</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_Captain.png" alt=""></div><div><b class="nom">Captain</b><p><b>Gladiador:</b> si llega a 0 HP en su propio turno, aguanta hasta el final de su siguiente turno. Mientras dura, las curaciones no le sirven; solo revive con 10 HP si deja a un rival a 0 HP.</p>
+        <p><b>Héroe</b> no se activa si mata a su compañero con una granada.</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_Powder.png" alt=""></div><div><b class="nom">Powder</b><p>Sin límite de granadas por turno: lanzarlas no acaba su turno; disparar sí. <b>Coleccionista:</b> la carta extra se roba al empezar su turno. Si mata a su compañero con una granada, también roba sus 5 objetos.</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_Calamity.png" alt=""></div><div><b class="nom">Calamity</b><p><b>Arsenal:</b> la carta extra se roba al empezar su turno. <b>Recarga</b> pide exactamente 2 equipamientos y da 1 objeto.</p>
+        <p><b>Experiencia madura</b> <span class="tag">2 VS 2</span> Puede pasar un equipamiento a cualquier distancia, pero cuenta como su única carta pasada del turno.</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_Baraquiel.png" alt=""></div><div><b class="nom">Baraquiel</b><p>Revivir con botiquín no activa la <b>Bendición</b>.</p>
+        <p><b>Orar</b> <span class="tag">2 VS 2</span> La curación al compañero también lleva el +2 y la Bendición. Sirve también con Rino.</p></div></div>
+      <div><div class="dos-caras"><img src="img/cara_Rino.png" alt=""></div><div><b class="nom">Rino</b><p>No puede usar cartas de curación, pero sí revivir con un botiquín.</p></div></div>
+    </div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>9</b></div>
+  </div>
+
+  <div class="page t-res">
+    <div class="head"><h1>Iconos y resumen</h1><div class="ic"><img src="../../src/Elements/Dice.png" alt=""></div></div>
+    <h2>Iconos de las cartas</h2>
+    <div class="leg"><div><img src="../../src/Elements/Heart.png" alt="">HP (vida)</div><div><img src="../../src/Elements/Attack.png" alt="">Daño</div><div><img src="../../src/Elements/Attack_range.png" alt="">Alcance</div><div><img src="../../src/Elements/Dice.png" alt="">Dado</div><div><img src="../../src/Elements/Traces.png" alt="">Pasos</div><div><img src="../../src/Elements/Cards.png" alt="">Cartas</div><div><img src="../../src/Elements/Items.png" alt="">Objeto</div><div><img src="../../src/Elements/Equipment.png" alt="">Equipamiento</div><div><img src="../../src/Elements/Weapons.png" alt="">Arma</div><div><img src="../../src/Elements/Vest.png" alt="">Chaleco</div><div><img src="../../src/Elements/Backbag.png" alt="">Mochila</div><div><img src="../../src/Elements/Bullet.png" alt="">Munición</div><div><img src="../../src/Elements/Kit.png" alt="">Curación</div><div><img src="../../src/Elements/Granade.png" alt="">Granada</div><div><img src="../../src/Elements/Drop.png" alt="">Drop</div><div><img src="../../src/Elements/Wall.png" alt="">Pared</div><div><img src="../../src/Elements/Window.png" alt="">Ventana</div></div>
+    <h2 style="margin-top:6mm">Resumen de la ronda</h2>
     <ol class="steps">
       <li>Robar 2 cartas (objeto, equipamiento o 1 y 1).</li>
       <li>Tirar los dados no guardados.</li>
@@ -274,38 +288,37 @@
       <li>Guardar dados y descartar hasta el límite de mano.</li>
       <li>Avanzar el contador. Drop cada 5 rondas.</li>
     </ol>
-
-    <h2>Resumen del combate</h2>
+    <h2 style="margin-top:6mm">Resumen del combate</h2>
     <ol class="steps">
       <li>Alcance y línea de tiro.</li>
       <li>1 dado por disparo (1 carta de munición cada uno).</li>
       <li>Impactos → atacante → chaleco → defensor → esquiva.</li>
     </ol>
-
-    <p style="text-align:center;font-size:11pt;margin-top:9mm"><b>Fin de la partida.</b> Gana quien elimine a todos los personajes del rival.</p>
-    <div class="pnum">RAMUREMU · 10</div>
+    <div class="final"><b>Fin de la partida</b><br>Gana quien elimine a todos los personajes del rival.</div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>10</b></div>
   </div>
 
-  <div class="page">
-    <h2>Referencia rápida</h2>
-    <h3>Armas</h3>
+  <div class="page t-res">
+    <div class="head"><h1>Referencia rápida</h1><div class="ic"><img src="../../src/Elements/Weapons.png" alt=""><img src="../../src/Elements/Vest.png" alt=""><img src="../../src/Elements/Backbag.png" alt=""></div></div>
+    <h2>Armas y granada</h2>
     <table class="t" id="refWeapons"></table>
-    <h3>Chalecos, mochilas y curación</h3>
+    <h2>Chalecos, mochilas y objetos</h2>
     <table class="t" id="refGear"></table>
-    <h3>Personajes</h3>
-    <table class="t" id="refChars"></table>
-    <div class="pnum">11</div>
+    <p class="small"><b>Cop.</b> es el número de copias en el mazo.</p>
+    <h2>Personajes</h2>
+    <div class="caras" id="refChars"></div>
+    <div class="foot"><img src="img/ramuremu.png" alt="Ramuremu"><span>MODERN COLISEUM</span><b>11</b></div>
   </div>
 
-  <div class="page cover back">
-    <div class="studio">RAMUREMU</div>
-    <h1 style="font-size:22pt;margin:10mm 0 3mm">MODERN<br>COLISEUM</h1>
-    <div class="sub">Shooter táctico de tablero</div>
-    <p style="margin:12mm 8mm 0;font-size:8.6pt">Elige a tus personajes, equípalos con lo que robes y elimina a todo el equipo rival en mapas de 13 × 13 casillas.</p>
-    <div class="badges" style="margin-top:10mm">
-      <div class="badge"><b>2 o 4</b><span>JUGADORES</span></div>
-      <div class="badge"><b>14+</b><span>AÑOS</span></div>
-      <div class="badge"><b>40+</b><span>MINUTOS</span></div>
+  <div class="page cover">
+    <svg class="bg" viewBox="0 0 1485 2100" preserveAspectRatio="none">
+      <defs><radialGradient id="g2" cx="50%" cy="36%" r="55%"><stop offset="0" stop-color="#1f6f7e" stop-opacity=".95"/><stop offset=".6" stop-color="#14505c" stop-opacity=".4"/><stop offset="1" stop-color="#14505c" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1485" height="2100" fill="#070d13"/><rect width="1485" height="2100" fill="url(#g2)"/><g class="suelo" stroke="#4fb3c4" stroke-width="2.4"></g></svg>
+    <div class="in">
+      <div class="live"><i></i>EN DIRECTO</div><img class="logo" src="img/logo.png" alt="Modern Coliseum"><div class="lema">ELLOS LUCHAN. TÚ ELIGES QUIÉN. EL MUNDO MIRA.</div>
+      <p style="margin:3mm 18mm 0;font-size:11pt;line-height:1.45">Elige a tus personajes, equípalos con lo que robes y elimina a todo el equipo rival en mapas de 13 × 13 casillas.</p>
+      <div class="badges"><img src="../../src/Export/Caja/Pegatinas_sueltas/jugadores.png" alt="2 o 4 jugadores"><img src="../../src/Export/Caja/Pegatinas_sueltas/edad.png" alt="14+ años"><img src="../../src/Export/Caja/Pegatinas_sueltas/duracion.png" alt="40+ minutos"></div>
+      <div class="by"><img src="img/ramuremu.png" alt=""><span>Un juego de Ramuremu</span></div>
     </div>
   </div>
 
@@ -313,32 +326,25 @@
 <script>
   // Referencia rápida: datos sacados de config.js del simulador
   (function () {
-    const C = window.MC_CONFIG, W = C.WEAPONS;
+    const C = window.MC_CONFIG, W = C.WEAPONS, E = C.DECK_EQ, O = C.DECK_OBJ, A = '../../src/Cartas_arte/';
     const area = r => r >= 99 ? '∞' : `${2 * r + 1}×${2 * r + 1}`;
     const sgn = n => n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '—';
-    const td = (t, c) => `<td${c ? ' class="num"' : ''}>${t}</td>`;
+    const td = (t, c) => `<td${c ? ' class="num"' : ''}>${t}</td>`, img = n => `<td class="im"><img src="${A}${n}.png" alt=""></td>`;
     document.getElementById('refWeapons').innerHTML =
-      '<tr><th>Arma</th><th>Munición</th><th>Alcance</th><th class="num">Disp.</th><th>Acierto</th><th class="num">Daño</th><th class="num">Mov.</th></tr>' +
-      Object.values(W).map(w => {
-        let hit = w.hitOn ? `${Math.min(...w.hitOn)}–6` : 'auto';
-        if (w.autoHitWithin) hit += ` (auto ${area(w.autoHitWithin)})`;
-        let rng = area(w.range); if (w.minRange) rng += ` (no ${area(w.minRange - 1)})`;
-        return '<tr>' + td('<b>' + w.name + '</b>') + td(w.ammo === 'light' ? 'Ligera' : w.ammo === 'heavy' ? 'Pesada' : '—') + td(rng) + td(w.shots, 1) + td(hit) + td(w.dmg, 1) + td(sgn(w.move || 0), 1) + '</tr>';
+      '<tr><th></th><th>Arma</th><th class="num">Cop.</th><th>Munición</th><th>Alcance</th><th class="num">Disp.</th><th>Acierto</th><th class="num">Daño</th><th class="num">Pasos</th></tr>' +
+      Object.entries(W).map(([k, w]) => {
+        let hit = w.hitOn ? `${Math.min(...w.hitOn)}–6` : 'siempre';
+        if (w.autoHitWithin) hit += `<br>(en ${area(w.autoHitWithin)}, siempre)`;
+        let rng = area(w.range); if (w.minRange) rng += `<br>(no en ${area(w.minRange - 1)})`;
+        return '<tr>' + img(w.name) + td('<b>' + w.name + '</b>') + td(E[k], 1) + td(w.ammo === 'light' ? 'Ligera' : w.ammo === 'heavy' ? 'Pesada' : '—') + td(rng) + td(w.shots, 1) + td(hit) + td('<b>' + w.dmg + '</b>', 1) + td(sgn(w.move || 0), 1) + '</tr>';
       }).join('') +
-      '<tr>' + td('<b>Granada</b>') + td('—') + td(area(C.GRENADE.range)) + td(1, 1) + td(`auto, área ${area(C.GRENADE.radius)}`) + td(C.GRENADE.dmg, 1) + td('—', 1) + '</tr>';
-    document.getElementById('refGear').innerHTML =
-      '<tr><th></th><th class="num">Nivel 1</th><th class="num">Nivel 2</th><th class="num">Nivel 3</th></tr>' +
-      '<tr>' + td('Chaleco') + [1, 2, 3].map(l => td('−' + C.VESTS[l], 1)).join('') + '</tr>' +
-      '<tr>' + td('Mochila') + [1, 2, 3].map(l => td('+' + C.BACKPACKS[l], 1)).join('') + '</tr>' +
-      '<tr>' + td('Curación') + td('Venda +' + C.HEAL.venda, 1) + td('Botiquín +' + C.HEAL.botiquin, 1) + td('Revivir: ' + C.REVIVE_HP + ' HP', 1) + '</tr>';
-    const ch = Object.values(C.CHARACTERS);
-    const half = Math.ceil(ch.length / 2);
-    let rows = '';
-    for (let i = 0; i < half; i++) {
-      const a = ch[i], b = ch[i + half];
-      rows += '<tr>' + td('<b>' + a.name + '</b>') + td(a.hp + ' HP', 1) + td(b ? '<b>' + b.name + '</b>' : '') + td(b ? b.hp + ' HP' : '', 1) + '</tr>';
-    }
-    document.getElementById('refChars').innerHTML = rows;
+      '<tr>' + img('Granada') + td('<b>Granada</b>') + td(O.granada, 1) + td('—') + td(area(C.GRENADE.range)) + td(1, 1) + td(`siempre, en ${area(C.GRENADE.radius)}`) + td('<b>' + C.GRENADE.dmg + '</b>', 1) + td('—', 1) + '</tr>';
+    const fila = (a, b) => '<tr>' + [a, b].map(x => img(x[0]) + td('<b>' + x[1] + '</b>') + td(x[2], 1) + td(x[3])).join('') + '</tr>', th = '<th></th><th>Carta</th><th class="num">Cop.</th><th>Efecto</th>';
+    document.getElementById('refGear').innerHTML = '<tr>' + th + th + '</tr>' +
+      [1, 2, 3].map(l => fila(['Chaleco_' + l, 'Chaleco ' + l, E['vest' + l], `−${C.VESTS[l]} daño`], ['Mochila_' + l, 'Mochila ' + l, E['backpack' + l], `+${C.BACKPACKS[l]} cartas`])).join('') +
+      fila(['Venda', 'Venda', O.venda, `+${C.HEAL.venda} HP`], ['Botiquin', 'Botiquín', O.botiquin, `+${C.HEAL.botiquin} HP<br>(o revive con ${C.REVIVE_HP} HP)`]) +
+      fila(['Municion_ligera', 'Mun. ligera', O.ammo_light, '1 disparo'], ['Municion_pesada', 'Mun. pesada', O.ammo_heavy, '1 disparo']);
+    document.getElementById('refChars').innerHTML = Object.values(C.CHARACTERS).map(c => `<div><img src="img/cara_${c.name}.png" alt="">${c.name}<span>${c.hp} HP</span></div>`).join('');
   })();
 
   // Montaje de hojas: ?modo=imprimir → cuadernillo (A4 doblado por la mitad); si no, páginas seguidas
@@ -364,16 +370,19 @@
     }
   })();
 
-  // Diagrama de alcance: 9×9 con 3×3, 5×5 y 7×7 alrededor de «TÚ»
+  // Diagrama de alcance: 7×7 con 3×3 y 5×5 alrededor de «TÚ»
   const g = document.getElementById('rgrid');
-  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
     const d = Math.max(Math.abs(x), Math.abs(y)), c = document.createElement('div');
-    if (d === 0) { c.className = 'c'; c.textContent = 'TÚ'; }
-    else if (d === 1) c.className = 'r1'; else if (d === 2) c.className = 'r2'; else if (d === 3) c.className = 'r3';
-    // borde del 7×7
-    if (d <= 3) { if (y === -3) c.classList.add('bt'); if (y === 3) c.classList.add('bb'); if (x === -3) c.classList.add('bl'); if (x === 3) c.classList.add('br'); }
+    c.className = d ? 'r' + d : 'yo'; if (!d) c.textContent = 'TÚ';
     g.appendChild(c);
   }
+  // Suelo en perspectiva de las portadas, como el de la caja
+  document.querySelectorAll('.suelo').forEach(s => {
+    let h = ''; for (let i = -14; i <= 14; i++) h += `<line x1="${742 + i * 30}" y1="1300" x2="${742 + i * 250}" y2="2100" stroke-opacity=".28"/>`;
+    for (let k = 0; k <= 9; k++) { const y = 1300 + 800 * Math.pow(k / 9, 1.9); h += `<line x1="0" y1="${y}" x2="1485" y2="${y}" stroke-opacity="${.12 + k * .02}"/>`; }
+    s.innerHTML = h;
+  });
 </script>
 </body>
 </html>
